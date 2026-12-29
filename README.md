@@ -16,6 +16,14 @@
   <a href="https://github.com/qualixar/antigravity-model-hub/stargazers">
     <img alt="Star on GitHub" src="https://img.shields.io/badge/%E2%AD%90_Star_this_repo_on_GitHub-FBBC04?style=for-the-badge&logo=github&logoColor=111318">
   </a>
+  &nbsp;
+  <a href="https://youtu.be/Nmf-8shmoLg">
+    <img alt="Watch 19-Min 4K60 Walkthrough on YouTube" src="https://img.shields.io/badge/%E2%96%B6_Watch_19--Min_4K60_Walkthrough-FF0000?style=for-the-badge&logo=youtube&logoColor=white">
+  </a>
+  &nbsp;
+  <a href="https://qualixar.com/research/blog/antigravity-model-hub">
+    <img alt="Illustrated Setup Guide on Qualixar" src="https://img.shields.io/badge/Full_Guide_&_Architecture-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white">
+  </a>
 </p>
 
 <p align="center">
@@ -28,6 +36,7 @@
 </p>
 
 <p align="center">
+  <a href="#watch-the-full-19-minute-4k60-walkthrough">YouTube Walkthrough</a> ·
   <a href="#see-it-working">Demo</a> ·
   <a href="#one-copy-paste-setup-no-terminal-struggle">One-Prompt Setup</a> ·
   <a href="#before-vs-after-in-antigravity">Screenshots</a> ·
@@ -40,6 +49,22 @@
 </p>
 
 > **If this saves you from hitting quota walls in Antigravity, please [star this repository on GitHub](https://github.com/qualixar/antigravity-model-hub) first.** Stars keep new free-router tests, `agy-byom` updates, and Antigravity compatibility fixes coming.
+
+---
+
+## Watch the Full 19-Minute 4K60 Walkthrough
+
+<p align="center">
+  <a href="https://youtu.be/Nmf-8shmoLg">
+    <img src="assets/demo/video-walkthrough-thumb.jpg" alt="Watch on YouTube: Run Antigravity Free — 13 Features Claude & Codex Don't Have (25 Verified Free Models)" width="90%">
+  </a>
+</p>
+
+<p align="center">
+  <b>▶ <a href="https://youtu.be/Nmf-8shmoLg">Watch on YouTube: Run Antigravity Free — 13 Features Claude &amp; Codex Don't Have (4K60, English + Hindi Audio)</a></b><br>
+  <sub>Live demos of all 13 December Antigravity features, the 80-model tool-call audit (25 passed / 55 failed), OmniRoute <code>127.0.0.1</code> HTTP 401 hardening, and the complete multi-port architecture map (pause at <code>18:17</code>).</sub><br>
+  <sub>Companion Illustrated Guide: <a href="https://qualixar.com/research/blog/antigravity-model-hub">qualixar.com/research/blog/antigravity-model-hub</a> · Product Page: <a href="https://qualixar.com/products/antigravity-model-hub">qualixar.com/products/antigravity-model-hub</a></sub>
+</p>
 
 ---
 
