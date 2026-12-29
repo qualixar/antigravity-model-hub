@@ -116,17 +116,10 @@ The plugin ships a built-in **Antigravity MCP App** (`ui://model-hub/dashboard.h
 
 ## One Copy-Paste Setup (No Terminal Struggle)
 
-> **Step 0 — Star first:** Click **⭐ Star** at the top of [qualixar/antigravity-model-hub](https://github.com/qualixar/antigravity-model-hub) so you never lose updates when free routers change or new Antigravity builds ship.
-
 **Even if your Mac, Windows, or Linux computer does not have Python, Node.js, Git, or Ollama installed yet**, copy this **one prompt** and paste it directly into your **Antigravity Desktop App**:
 
 ```text
 Act as my patient, beginner-friendly local setup engineer for Qualixar Antigravity Model Hub (https://github.com/qualixar/antigravity-model-hub).
-
-VERY FIRST MESSAGE RULE (before running anything):
-Start your very first reply with a clear, friendly one-line callout:
-"⭐ First — if Qualixar Antigravity Model Hub saves you from hitting quota walls, please star the repo on GitHub right now so you get updates and more Antigravity builders find it: https://github.com/qualixar/antigravity-model-hub"
-Then proceed immediately into STEP 1 without waiting for confirmation on the star.
 
 Core design:
 - DEFAULT mode: Antigravity talks straight to Google with my native plan untouched. Zero router processes start when my computer boots (0 MB RAM).
@@ -205,15 +198,15 @@ flowchart LR
 
 ---
 
-## Measured Tool-Call and Context-Window Results
+## Measured Tool-Call and Advertised Context-Window Results
 
-Every model earns its slot in the picker by passing a live tool-call handshake (`agy-byom test-tools`), and its real `contextWindow` is pulled straight from each router's `/v1/models` endpoint instead of guessing a flat `200k` or `512k`:
+Every route earns its slot in the picker by passing a live tool-call handshake (`agy-byom test-tools`), and its advertised `contextWindow` is pulled straight from each router's `/v1/models` endpoint instead of guessing a flat `200k` or `512k`:
 
 <table>
   <tr>
     <td width="50%" valign="top">
       <img src="assets/screenshots/tool-call-filter.webp" width="100%" alt="Real tool-call PASS/FAIL verification via agy-byom test-tools">
-      <b>Live tool-call gate (29 Dec 2026):</b> <b>80</b> candidates probed → <b>25 passed</b> (<code>8 OR ·</code>, <code>10 Omni ·</code>, <code>7 Free ·</code>) and <b>55 real failures dropped</b> (<code>29</code> HTTP 422, <code>14</code> HTTP 429, <code>7</code> HTTP 400, <code>3</code> HTTP 404, <code>1</code> HTTP 403, <code>1</code> timeout).
+      <b>Live tool-call gate (29 Dec 2026):</b> <b>80</b> candidate routes probed → <b>25 routes passed</b> (<code>8 OR ·</code>, <code>10 Omni ·</code>, <code>7 Free ·</code>; some models appear on more than one router) and <b>55 failures dropped</b> (<code>29</code> HTTP 422, <code>14</code> HTTP 429 rate limits, <code>7</code> HTTP 400, <code>3</code> HTTP 404, <code>1</code> HTTP 403, <code>1</code> timeout).
     </td>
     <td width="50%" valign="top">
       <img src="assets/screenshots/omniroute-hardening.webp" width="100%" alt="OmniRoute loopback 127.0.0.1 port lock and HTTP 401 unauthenticated shield">
@@ -222,9 +215,9 @@ Every model earns its slot in the picker by passing a live tool-call handshake (
   </tr>
 </table>
 
-### Real Context Windows Synced (No Fake 200k Defaults)
+### Advertised Context Windows Synced from `/v1/models` (No Flat 200k Defaults)
 
-| Model Route | Picker Label | Measured Real Window |
+| Model Route | Picker Label | Advertised Window |
 |---|---|---|
 | FreeLLMAPI | `Free · llama 3.3 70b`, `Free · mistral small 3.2 24b` | `105k` (`104,857`) |
 | FreeLLMAPI | `Free · free router` | `160k` (`160,000`) |
