@@ -85,7 +85,6 @@ def hub_env_paths() -> list[Path]:
         paths.append(Path(override).expanduser())
     paths.extend([
         home / ".antigravity-hub.env",
-        home / ".claude-secrets.env",
         home / ".local" / "share" / "freellmapi" / ".unified-key.env",
     ])
     return paths
