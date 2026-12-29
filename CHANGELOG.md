@@ -2,6 +2,15 @@
 
 All notable changes to Qualixar Antigravity Model Hub are recorded here. This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1] - 2026-12-30
+
+### Changed
+- **Upgraded MCP App dashboard UI (`ui/dashboard.html`)**: container-query responsive layout that adapts seamlessly between narrow side panes (`aux_pane`) and wide full views (`global`), adding an Advertised Context Mix bar, proportional per-model context bars scaled to 1M, provider filter chips (`OR ·`, `Omni ·`, `Free ·`), sort dropdown, HTML escaping for dynamic values, host `styles.variables` theming, and a collapsible `Security & Reliability Doctor` drawer (auto-opens on warnings/failures).
+- **Updated README dashboard screenshots** with Retina privacy-sanitized captures of both Dark and Light themes (`sidecar-dashboard-dark.webp`, `sidecar-dashboard-light.webp`, and `sidecar-dashboard.webp`).
+
+### Fixed
+- **Context hook noise around `/compact` (`src/agy_hub/context_hook.py`)**: skips context alerts on `/compact` prompts (where `PreInvocation` runs before `CHECKPOINT`), widens `>=80%` dedup buckets from `5%` to `10%` so tiny increments (`84.6%` → `85.1%`) do not double-fire, and resets `pr_count` after each `CHECKPOINT` so `steps` reflects post-compact turns.
+
 ## [1.0.0] - 2026-12-29
 
 ### Added

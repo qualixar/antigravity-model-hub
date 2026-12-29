@@ -229,6 +229,7 @@ def read_transcript_metrics(
             try:
                 if json.loads(line).get("type") == "CHECKPOINT":
                     compactions += 1
+                    pr_count = 0
             except Exception:
                 pass
             continue
@@ -367,7 +368,7 @@ def handle_pre_invocation(
     if payload.get("invocationNum") not in (0, None):
         return {"injectSteps": []}
     prompt = str(payload.get("lastUserInput") or "").strip()
-    if not prompt:
+    if not prompt or prompt.lower().startswith("/compact"):
         return {"injectSteps": []}
 
     conv_id = str(payload.get("conversationId") or "no-conv")
@@ -386,7 +387,7 @@ def handle_pre_invocation(
     if level not in ("rotate50", "rotate80", "overflow"):
         return {"injectSteps": []}
 
-    step = 5.0 if level in ("rotate80", "overflow") else 10.0
+    step = 5.0 if level == "overflow" else 10.0
     bucket = int(float(metrics["raw_pct"]) // step)
     sig = hashlib.sha256(f"{conv_id}::{metrics['win']}::{level}::{bucket}".encode("utf-8")).hexdigest()[:16]
     mdir = dedup_dir or Path(tempfile.gettempdir())

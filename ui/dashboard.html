@@ -6,208 +6,741 @@
 <title>Qualixar Model Hub</title>
 <style>
   :root {
-    --bg: #ffffff;
-    --surface: #f7f8fa;
-    --surface-2: #eff1f5;
-    --text: #16181d;
-    --muted: #5c6370;
-    --border: #dfe3eb;
+    --bg: var(--color-background-primary, #f6f7f9);
+    --surface: var(--color-background-secondary, #ffffff);
+    --surface-2: var(--color-background-tertiary, #eef0f4);
+    --text: var(--color-text-primary, #14171f);
+    --muted: var(--color-text-secondary, #5b6472);
+    --border: var(--color-border-primary, #e1e5ec);
     --blue: #4285f4;
     --red: #ea4335;
+    --amber: #e39d00;
+    --green: #1e8e3e;
+    --blue-soft: rgba(66, 133, 244, 0.12);
+    --red-soft: rgba(234, 67, 53, 0.12);
+    --amber-soft: rgba(251, 188, 4, 0.16);
+    --green-soft: rgba(52, 168, 83, 0.13);
+    --shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 4px 12px rgba(15, 23, 42, 0.04);
+    --radius: 14px;
+    --radius-sm: 9px;
+    --font: var(--font-sans, -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif);
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  [data-theme="dark"] {
+    --bg: var(--color-background-primary, #0f1117);
+    --surface: var(--color-background-secondary, #161922);
+    --surface-2: var(--color-background-tertiary, #1e222e);
+    --text: var(--color-text-primary, #eef1f6);
+    --muted: var(--color-text-secondary, #94a0b3);
+    --border: var(--color-border-primary, #282e3d);
     --amber: #fbbc04;
     --green: #34a853;
-    --radius: 12px;
+    --blue-soft: rgba(66, 133, 244, 0.17);
+    --red-soft: rgba(234, 67, 53, 0.17);
+    --amber-soft: rgba(251, 188, 4, 0.16);
+    --green-soft: rgba(52, 168, 83, 0.16);
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
   }
-  [data-theme="dark"] {
-    --bg: #111318;
-    --surface: #181b22;
-    --surface-2: #20242e;
-    --text: #eef1f6;
-    --muted: #98a2b3;
-    --border: #2a303d;
-  }
+
   * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; max-width: 100%; overflow-x: hidden; }
   body {
-    margin: 0;
-    padding: 0;
-    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    font-family: var(--font);
     background: var(--bg);
     color: var(--text);
     font-size: 13px;
     line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
   }
+
   .spectrum {
     height: 3px;
-    background: linear-gradient(90deg, var(--blue) 0% 25%, var(--red) 25% 50%, var(--amber) 50% 75%, var(--green) 75% 100%);
+    background: linear-gradient(90deg, #4285f4 0% 25%, #ea4335 25% 50%, #fbbc04 50% 75%, #34a853 75% 100%);
   }
-  .wrap { padding: 16px; max-width: 960px; margin: 0 auto; }
-  header {
+
+  .shell {
+    container-type: inline-size;
+    container-name: hub;
+    width: 100%;
+    max-width: 1000px;
+    min-width: 0;
+    margin: 0 auto;
+    padding: 0 12px 20px;
+    overflow-x: hidden;
+  }
+
+  /* Header */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    margin-bottom: 12px;
+    padding: 12px 0 10px;
+    border-bottom: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+    min-width: 0;
+  }
+
+  .brand-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-    margin-bottom: 14px;
+    gap: 8px;
+    min-width: 0;
   }
-  .brand { display: flex; align-items: center; gap: 10px; }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+  }
+
   .brand-mark {
-    width: 32px; height: 32px; border-radius: 9px;
-    background: var(--surface-2); border: 1px solid var(--border);
-    display: grid; place-items: center;
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
+    border-radius: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    display: grid;
+    place-items: center;
   }
-  .brand h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
-  .brand .sub { font-size: 11px; color: var(--muted); }
-  .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+  .brand-text { min-width: 0; }
+  .title-line {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 14.5px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    white-space: nowrap;
+  }
+  .sub {
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mode-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--green);
+    box-shadow: 0 0 0 3px var(--green-soft);
+    display: inline-block;
+  }
+  .mode-dot.idle {
+    background: var(--blue);
+    box-shadow: 0 0 0 3px var(--blue-soft);
+  }
+
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+
   button {
+    font-family: inherit;
     border: 1px solid var(--border);
     background: var(--surface);
     color: var(--text);
-    padding: 6px 11px;
+    padding: 5px 9px;
     border-radius: 8px;
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 600;
     cursor: pointer;
-    transition: transform .08s ease, border-color .15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+    transition: border-color 0.14s ease, background 0.14s ease, transform 0.08s ease;
   }
   button:hover { border-color: var(--blue); }
   button:active { transform: translateY(1px); }
+  button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
   button:disabled { opacity: 0.55; cursor: default; }
-  button.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
-  button.star {
-    background: rgba(251, 188, 4, 0.14);
-    border-color: rgba(251, 188, 4, 0.55);
+
+  button.primary {
+    background: var(--blue);
+    border-color: var(--blue);
+    color: #fff;
+  }
+  button.primary:hover { filter: brightness(1.06); }
+
+  button.ghost-star {
+    background: var(--amber-soft);
+    border-color: color-mix(in srgb, var(--amber) 45%, transparent);
     color: var(--text);
+    font-size: 11px;
+    padding: 4px 10px;
   }
-  .grid {
+
+  /* Toast */
+  .toast {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 11px;
+    border-radius: var(--radius-sm);
+    margin-bottom: 12px;
+    background: var(--blue-soft);
+    border: 1px solid color-mix(in srgb, var(--blue) 35%, transparent);
+    font-size: 12px;
+  }
+  .toast.show { display: flex; }
+  .toast button { padding: 2px 7px; font-size: 11px; }
+
+  /* KPI Grid — 2-col narrow side-pane, 4-col wide global view */
+  .kpi-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-    gap: 10px;
-    margin-bottom: 14px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+    width: 100%;
+    max-width: 100%;
   }
-  .card {
+
+  .kpi {
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    padding: 12px;
+    padding: 9px 10px;
+    box-shadow: var(--shadow);
+    min-width: 0;
+    overflow: hidden;
   }
-  .card .k { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
-  .card .v { font-size: 18px; font-weight: 700; margin-top: 4px; }
-  .card .s { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .kpi .k {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.045em;
+  }
+  .kpi .v {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    margin-top: 4px;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    flex-wrap: wrap;
+  }
+  .kpi .s {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .port-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    margin-top: 5px;
+    min-width: 0;
+  }
+  .port-chip {
+    font-family: var(--mono);
+    font-size: 9.5px;
+    font-weight: 600;
+    padding: 2px 5px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .port-chip .d {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--red);
+  }
+  .port-chip.up .d { background: var(--green); }
+
+  /* Pills */
   .pill {
-    display: inline-flex; align-items: center; gap: 5px;
-    padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
   }
-  .pill.up, .pill.pass { background: rgba(52,168,83,0.16); color: var(--green); }
-  .pill.warn { background: rgba(251,188,4,0.18); color: #b77900; }
-  [data-theme="dark"] .pill.warn { color: var(--amber); }
-  .pill.down, .pill.fail { background: rgba(234,67,53,0.16); color: var(--red); }
-  .pill.or { background: rgba(66,133,244,0.16); color: var(--blue); }
-  .pill.omni { background: rgba(234,67,53,0.14); color: var(--red); }
-  .pill.free { background: rgba(52,168,83,0.15); color: var(--green); }
+  .pill.pass, .pill.up, .pill.free { background: var(--green-soft); color: var(--green); }
+  .pill.or, .pill.default { background: var(--blue-soft); color: var(--blue); }
+  .pill.omni, .pill.fail, .pill.down { background: var(--red-soft); color: var(--red); }
+  .pill.warn, .pill.local { background: var(--amber-soft); color: var(--amber); }
+
+  /* Context Distribution Strip */
+  .dist-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    box-shadow: var(--shadow);
+    margin-bottom: 12px;
+  }
+  .dist-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 7px;
+  }
+  .dist-head strong { color: var(--text); font-weight: 600; }
+  .dist-bar {
+    height: 8px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    overflow: hidden;
+    display: flex;
+    gap: 2px;
+  }
+  .dist-seg { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+  .dist-seg.mega { background: var(--blue); }
+  .dist-seg.mid { background: var(--green); }
+  .dist-seg.compact { background: var(--amber); }
+  .dist-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 7px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .dist-legend i {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 3px;
+    margin-right: 4px;
+    vertical-align: -1px;
+  }
+
+  /* Controls & Filter Chips */
   .section { margin-bottom: 14px; }
   .section-head {
-    display: flex; align-items: center; justify-content: space-between;
-    margin-bottom: 8px; gap: 8px; flex-wrap: wrap;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
   }
-  .section-head h2 { margin: 0; font-size: 13px; font-weight: 700; }
-  input.search {
-    background: var(--surface); border: 1px solid var(--border); color: var(--text);
-    border-radius: 8px; padding: 5px 10px; font-size: 12px; min-width: 210px;
+  .section-head h2 {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    display: flex;
+    align-items: center;
+    gap: 6px;
   }
-  table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
-  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); font-size: 12px; }
-  th { font-size: 11px; color: var(--muted); font-weight: 600; background: var(--surface-2); }
-  tr:last-child td { border-bottom: none; }
-  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; }
-  .checks { display: grid; gap: 6px; }
+  .count-badge {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+
+  .toolbar {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .search-row {
+    display: flex;
+    gap: 6px;
+    min-width: 0;
+    width: 100%;
+  }
+  input.search, select.sort {
+    font-family: inherit;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: var(--radius-sm);
+    padding: 6px 9px;
+    font-size: 12px;
+    max-width: 100%;
+  }
+  input.search { flex: 1 1 0; width: 0; min-width: 0; }
+  input.search:focus, select.sort:focus { outline: 2px solid color-mix(in srgb, var(--blue) 45%, transparent); border-color: var(--blue); }
+  select.sort { flex: 0 0 auto; cursor: pointer; }
+
+  .chips {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .chip {
+    padding: 4px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .chip[aria-pressed="true"] {
+    background: var(--text);
+    color: var(--bg);
+    border-color: var(--text);
+  }
+
+  /* Model Cards — single column in narrow aux_pane, 2-col in wide global view */
+  .model-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 7px;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .model-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 11px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    box-shadow: var(--shadow);
+    transition: border-color 0.14s ease, transform 0.12s ease;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .model-card:hover {
+    border-color: color-mix(in srgb, var(--blue) 55%, var(--border));
+  }
+
+  .m-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+  }
+  .m-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--text);
+    line-height: 1.25;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .m-id {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 2px;
+  }
+  .m-left { min-width: 0; flex: 1 1 auto; }
+
+  .m-bar-wrap {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 8px;
+  }
+  .m-track {
+    height: 6px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    overflow: hidden;
+  }
+  .m-fill {
+    height: 100%;
+    border-radius: 999px;
+    min-width: 6px;
+  }
+  .m-fill.or { background: var(--blue); }
+  .m-fill.omni { background: var(--red); }
+  .m-fill.free { background: var(--green); }
+  .m-fill.local { background: var(--amber); }
+
+  .m-meta {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .m-meta strong { color: var(--text); font-weight: 700; }
+
+  .m-sub {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    gap: 8px;
+  }
+
+  .empty {
+    background: var(--surface);
+    border: 1px dashed var(--border);
+    border-radius: var(--radius-sm);
+    padding: 18px;
+    text-align: center;
+    color: var(--muted);
+  }
+
+  /* Collapsible Doctor Panel */
+  details.doctor {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  details.doctor summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 11px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-weight: 700;
+    font-size: 12.5px;
+    user-select: none;
+  }
+  details.doctor summary::-webkit-details-marker { display: none; }
+  details.doctor summary:hover { background: var(--surface-2); }
+  .summary-right {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .chev {
+    font-size: 11px;
+    color: var(--muted);
+    transition: transform 0.18s ease;
+  }
+  details.doctor[open] .chev { transform: rotate(180deg); }
+
+  .checks {
+    display: grid;
+    gap: 6px;
+    padding: 0 10px 10px;
+    border-top: 1px solid var(--border);
+    padding-top: 10px;
+  }
   .check-row {
-    display: flex; align-items: center; gap: 8px;
-    background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: 8px;
+    background: var(--surface-2);
+    border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+    border-radius: 8px;
+    padding: 7px 9px;
+    font-size: 11.5px;
   }
-  .banner {
-    display: none; padding: 9px 12px; border-radius: 9px; margin-bottom: 12px;
-    background: rgba(66,133,244,0.12); border: 1px solid rgba(66,133,244,0.35); font-size: 12px;
+  .check-id {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text);
   }
+  .check-detail {
+    color: var(--muted);
+    font-size: 11px;
+    margin-top: 1px;
+  }
+
   footer {
-    margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border);
-    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
-    color: var(--muted); font-size: 11px;
+    margin-top: 14px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 11px;
+  }
+
+  /* Container-aware responsive breakpoints (works in narrow aux_pane AND wide global view) */
+  @container hub (min-width: 620px) {
+    .shell { padding: 0 18px 24px; }
+    .topbar {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 0 11px;
+    }
+    .actions { flex-wrap: nowrap; }
+    .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .toolbar { flex-direction: row; align-items: center; justify-content: space-between; }
+    .search-row { width: 300px; flex: 0 0 300px; order: 2; }
+    .chips { order: 1; }
+    .model-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .checks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  @supports not (container-type: inline-size) {
+    @media (min-width: 640px) {
+      .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .model-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
   }
 </style>
 </head>
 <body>
 <div class="spectrum"></div>
-<div class="wrap">
-  <header>
-    <div class="brand">
-      <div class="brand-mark" aria-hidden="true">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-          <circle cx="12" cy="12" r="3.2" fill="#4285F4"/>
-          <circle cx="5" cy="6" r="2.2" fill="#EA4335"/>
-          <circle cx="19" cy="6" r="2.2" fill="#FBBC04"/>
-          <circle cx="12" cy="19.5" r="2.2" fill="#34A853"/>
-          <path d="M6.8 7.4L9.8 10M17.2 7.4L14.2 10M12 15.2V17.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-        </svg>
-      </div>
-      <div>
-        <h1>Qualixar Model Hub</h1>
-        <div class="sub" id="subline">Loopback 127.0.0.1 · Zero boot RAM · Real context windows</div>
+<div class="shell">
+  <header class="topbar">
+    <div class="brand-row">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="3.2" fill="#4285F4"/>
+            <circle cx="5" cy="6" r="2.2" fill="#EA4335"/>
+            <circle cx="19" cy="6" r="2.2" fill="#FBBC04"/>
+            <circle cx="12" cy="19.5" r="2.2" fill="#34A853"/>
+            <path d="M6.8 7.4L9.8 10M17.2 7.4L14.2 10M12 15.2V17.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="title-line">
+            <h1>Qualixar Model Hub</h1>
+            <span class="pill up" id="header-mode"><span class="mode-dot"></span>Loading…</span>
+          </div>
+          <div class="sub">Loopback 127.0.0.1 · 0 MB boot RAM</div>
+        </div>
       </div>
     </div>
     <div class="actions">
       <button id="btn-on" class="primary">Hub On</button>
       <button id="btn-off">Hub Off</button>
-      <button id="btn-sync">Sync Windows</button>
+      <button id="btn-sync">Sync</button>
       <button id="btn-doctor">Doctor</button>
-      <button id="btn-star" class="star">⭐ Star on GitHub</button>
     </div>
   </header>
 
-  <div class="banner" id="toast"></div>
-  <div class="grid" id="cards"></div>
-
-  <div class="section">
-    <div class="section-head">
-      <h2>Verified Models (<span id="model-count">0</span>)</h2>
-      <input class="search" id="filter" type="search" placeholder="Filter by prefix, model, or window…">
-    </div>
-    <table>
-      <thead>
-        <tr>
-          <th>Picker Label</th>
-          <th>Route</th>
-          <th>Real Context</th>
-          <th>Max Output</th>
-        </tr>
-      </thead>
-      <tbody id="model-rows">
-        <tr><td colspan="4" style="color:var(--muted)">Loading live model catalog…</td></tr>
-      </tbody>
-    </table>
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <span id="toast-text"></span>
+    <button id="toast-close" type="button" aria-label="Dismiss notification">Dismiss</button>
   </div>
 
-  <div class="section">
-    <div class="section-head">
-      <h2>Security &amp; Reliability Doctor</h2>
+  <section class="kpi-grid" id="cards" aria-label="Hub summary"></section>
+
+  <section class="dist-card" id="dist-card" aria-label="Context window capacity distribution" hidden>
+    <div class="dist-head">
+      <span><strong>Advertised Context Mix</strong> · scaled to 1M</span>
+      <span class="mono" id="dist-summary"></span>
     </div>
-    <div class="checks" id="checks"></div>
-  </div>
+    <div class="dist-bar" id="dist-bar"></div>
+    <div class="dist-legend" id="dist-legend"></div>
+  </section>
+
+  <section class="section" aria-labelledby="models-heading">
+    <div class="section-head">
+      <h2 id="models-heading">Verified Routes <span class="count-badge" id="model-count">0</span></h2>
+    </div>
+    <div class="toolbar">
+      <div class="search-row">
+        <input class="search" id="filter" type="search" placeholder="Search model, id, or window…">
+        <select class="sort" id="sort" aria-label="Sort models">
+          <option value="ctx-desc">Largest ctx</option>
+          <option value="out-desc">Max output</option>
+          <option value="name-asc">Name A–Z</option>
+        </select>
+      </div>
+      <div class="chips" id="provider-chips" role="group" aria-label="Filter by provider"></div>
+    </div>
+    <div class="model-grid" id="model-rows">
+      <div class="empty">Loading live model catalog…</div>
+    </div>
+  </section>
+
+  <section class="section" aria-label="Security and reliability checks">
+    <details class="doctor" id="doctor-details">
+      <summary>
+        <span>Security &amp; Reliability Doctor</span>
+        <span class="summary-right">
+          <span class="pill pass" id="doctor-summary-pill">—</span>
+          <span class="chev" aria-hidden="true">▾</span>
+        </span>
+      </summary>
+      <div class="checks" id="checks"></div>
+    </details>
+  </section>
 
   <footer>
-    <span>Built by Qualixar (AI Reliability Engineering) · Loopback 127.0.0.1 only · Never prints secrets</span>
-    <button id="btn-star-foot" class="star">⭐ Love it? Star qualixar/antigravity-model-hub</button>
+    <span>Qualixar · AI Reliability Engineering · <span class="mono" id="version-tag">v1.0.1</span></span>
+    <button id="btn-star" class="ghost-star" type="button">★ Star on GitHub</button>
   </footer>
 </div>
 
 <script>
 (() => {
   const REPO_URL = "https://github.com/qualixar/antigravity-model-hub";
+  const MAX_SCALE = 1048576;
   let nextId = 1;
   const pending = new Map();
-  let state = { status: null, doctor: null, models: [] };
+  let activeProvider = "all";
+  let state = { version: "1.0.1", status: null, doctor: null, models: [] };
 
   const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
   document.documentElement.dataset.theme = prefersDark ? "dark" : "light";
+
+  function esc(v) {
+    return String(v ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
 
   function sendRpc(method, params) {
     const id = nextId++;
@@ -229,6 +762,14 @@
     if (ctx.theme === "dark" || ctx.theme === "light") {
       document.documentElement.dataset.theme = ctx.theme;
     }
+    const vars = ctx.styles && ctx.styles.variables;
+    if (vars && typeof vars === "object") {
+      for (const [k, v] of Object.entries(vars)) {
+        if (typeof k === "string" && k.startsWith("--") && typeof v === "string") {
+          document.documentElement.style.setProperty(k, v);
+        }
+      }
+    }
   }
 
   function fmtWin(n) {
@@ -237,60 +778,173 @@
     return Math.round(n / 1000) + "k";
   }
 
-  function showToast(msg) {
-    const el = document.getElementById("toast");
-    el.textContent = msg;
-    el.style.display = "block";
+  function providerKey(provider) {
+    const p = String(provider || "").toLowerCase();
+    if (p.includes("openrouter")) return "or";
+    if (p.includes("omni")) return "omni";
+    if (p.includes("free")) return "free";
+    return "local";
   }
 
-  function routeBadge(provider) {
-    const p = (provider || "").toLowerCase();
-    if (p.includes("openrouter")) return '<span class="pill or">OR ·</span>';
-    if (p.includes("omni")) return '<span class="pill omni">Omni ·</span>';
-    if (p.includes("free")) return '<span class="pill free">Free ·</span>';
-    return '<span class="pill">' + p + '</span>';
+  function providerLabel(key) {
+    if (key === "or") return "OR ·";
+    if (key === "omni") return "Omni ·";
+    if (key === "free") return "Free ·";
+    return "Local ·";
+  }
+
+  function showToast(msg) {
+    document.getElementById("toast-text").textContent = msg;
+    document.getElementById("toast").classList.add("show");
+  }
+
+  function renderDistribution(models) {
+    const card = document.getElementById("dist-card");
+    if (!models.length) { card.hidden = true; return; }
+    card.hidden = false;
+    let mega = 0, mid = 0, compact = 0;
+    for (const m of models) {
+      const ctx = Number(m.contextWindow || 0);
+      if (ctx >= 512000) mega++;
+      else if (ctx >= 200000) mid++;
+      else compact++;
+    }
+    const total = models.length;
+    document.getElementById("dist-summary").textContent = `${total} total`;
+    document.getElementById("dist-bar").innerHTML = [
+      mega ? `<div class="dist-seg mega" style="width:${(mega / total) * 100}%" title="${mega} models >= 512k"></div>` : "",
+      mid ? `<div class="dist-seg mid" style="width:${(mid / total) * 100}%" title="${mid} models 200k-511k"></div>` : "",
+      compact ? `<div class="dist-seg compact" style="width:${(compact / total) * 100}%" title="${compact} models < 200k"></div>` : "",
+    ].join("");
+    document.getElementById("dist-legend").innerHTML = [
+      `<span><i style="background:var(--blue)"></i><strong>${mega}</strong> 512k–1M</span>`,
+      `<span><i style="background:var(--green)"></i><strong>${mid}</strong> 200k–262k</span>`,
+      `<span><i style="background:var(--amber)"></i><strong>${compact}</strong> &lt;200k</span>`,
+    ].join("");
+  }
+
+  function renderProviderChips(models) {
+    const counts = { all: models.length, or: 0, omni: 0, free: 0, local: 0 };
+    for (const m of models) counts[providerKey(m.provider)]++;
+    const defs = [
+      ["all", `All (${counts.all})`],
+      ["or", `OR · (${counts.or})`],
+      ["omni", `Omni · (${counts.omni})`],
+      ["free", `Free · (${counts.free})`],
+    ];
+    if (counts.local > 0) defs.push(["local", `Local (${counts.local})`]);
+
+    if (activeProvider !== "all" && !counts[activeProvider]) activeProvider = "all";
+    const el = document.getElementById("provider-chips");
+    el.innerHTML = defs
+      .filter(([k]) => k === "all" || counts[k] > 0)
+      .map(([k, label]) => `<button type="button" class="chip" data-prov="${k}" aria-pressed="${activeProvider === k}">${esc(label)}</button>`)
+      .join("");
+    el.querySelectorAll("button.chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeProvider = btn.dataset.prov || "all";
+        render();
+      });
+    });
   }
 
   function render() {
     const st = state.status || {};
     const doc = state.doctor || {};
-    const models = state.models || [];
-    const cards = document.getElementById("cards");
+    const models = Array.isArray(state.models) ? state.models : [];
     const svcs = st.services || {};
-    const modeClass = st.mode === "HUB" ? "up" : "pass";
-    const docClass = (doc.overall || "PASS").toLowerCase();
+    const isHub = st.mode === "HUB";
 
-    cards.innerHTML = [
-      `<div class="card"><div class="k">Active Mode</div><div class="v"><span class="pill ${modeClass}">${st.mode || "DEFAULT"}</span></div><div class="s">${st.runningAppRouted ? "App routed via :24180" : "App direct to Google"}${st.restartRequired ? " · restart to apply" : ""}</div></div>`,
-      `<div class="card"><div class="k">Loopback RAM</div><div class="v">${st.totalRamMb || 0} MB</div><div class="s">Boot autostart: ${st.bootAutostartClean === false ? "WARNING" : "0 MB (none)"}</div></div>`,
-      `<div class="card"><div class="k">Loopback Ports</div><div class="v mono">${["gateway","omniroute","freellmapi"].map(k => { const s = svcs[k] || {}; return `<span class="pill ${s.up ? "up" : "down"}">:${s.port || ""}</span>`; }).join(" ")}</div><div class="s">127.0.0.1 only</div></div>`,
-      `<div class="card"><div class="k">Doctor Health</div><div class="v"><span class="pill ${docClass}">${doc.overall || "—"}</span></div><div class="s">Last tested: ${st.lastRefreshDays == null ? "never" : st.lastRefreshDays + "d ago"}</div></div>`
+    // Header badge + version
+    const modePill = document.getElementById("header-mode");
+    modePill.className = `pill ${isHub ? "up" : "default"}`;
+    modePill.innerHTML = `<span class="mode-dot ${isHub ? "" : "idle"}"></span>${esc(st.mode || "DEFAULT")}`;
+    document.getElementById("version-tag").textContent = "v" + (state.version || "1.0.1");
+
+    // KPI cards
+    const checks = Array.isArray(doc.checks) ? doc.checks : [];
+    const passCount = checks.filter((c) => c.status === "PASS").length;
+    const warnFail = checks.filter((c) => c.status !== "PASS").length;
+    const docOverall = doc.overall || "PASS";
+    const docCls = docOverall.toLowerCase();
+    const portChips = ["gateway", "omniroute", "freellmapi"]
+      .map((k) => {
+        const s = svcs[k] || {};
+        return `<span class="port-chip ${s.up ? "up" : ""}" title="${esc(k)}"><span class="d"></span>:${esc(s.port || "")}</span>`;
+      })
+      .join("");
+
+    document.getElementById("cards").innerHTML = [
+      `<div class="kpi"><div class="k">Mode</div><div class="v"><span class="pill ${isHub ? "up" : "default"}">${esc(st.mode || "DEFAULT")}</span></div><div class="s">${st.runningAppRouted ? "Routed via :24180" : "Direct native"}${st.restartRequired ? " · restart" : ""}</div></div>`,
+      `<div class="kpi"><div class="k">Loopback RAM</div><div class="v">${esc(st.totalRamMb || 0)}<span style="font-size:12px;color:var(--muted);font-weight:600">MB</span></div><div class="s">${st.bootAutostartClean === false ? "WARNING: boot launch" : "Boot autostart: 0 MB"}</div></div>`,
+      `<div class="kpi"><div class="k">Local Ports</div><div class="port-row">${portChips}</div><div class="s">127.0.0.1 loopback</div></div>`,
+      `<div class="kpi"><div class="k">Doctor</div><div class="v"><span class="pill ${esc(docCls)}">${esc(passCount)}/${esc(checks.length)} ${esc(docOverall)}</span></div><div class="s">Tested: ${st.lastRefreshDays == null ? "never" : esc(st.lastRefreshDays) + "d ago"}</div></div>`,
     ].join("");
 
+    renderDistribution(models);
+    renderProviderChips(models);
+
+    // Filter + sort models
     const q = (document.getElementById("filter").value || "").toLowerCase().trim();
-    const filtered = models.filter(m => {
-      if (!q) return true;
-      return `${m.name} ${m.provider} ${m.id} ${fmtWin(m.contextWindow)}`.toLowerCase().includes(q);
-    });
+    const sortBy = document.getElementById("sort").value;
+    const filtered = models
+      .filter((m) => {
+        if (activeProvider !== "all" && providerKey(m.provider) !== activeProvider) return false;
+        if (!q) return true;
+        return `${m.name} ${m.provider} ${m.id} ${fmtWin(m.contextWindow)}`.toLowerCase().includes(q);
+      })
+      .sort((a, b) => {
+        if (sortBy === "out-desc") return (b.maxOutput || 0) - (a.maxOutput || 0) || (b.contextWindow || 0) - (a.contextWindow || 0);
+        if (sortBy === "name-asc") return String(a.name || "").localeCompare(String(b.name || ""));
+        return (b.contextWindow || 0) - (a.contextWindow || 0) || String(a.name || "").localeCompare(String(b.name || ""));
+      });
+
     document.getElementById("model-count").textContent = String(filtered.length);
-    const tbody = document.getElementById("model-rows");
+    const grid = document.getElementById("model-rows");
     if (!filtered.length) {
-      tbody.innerHTML = '<tr><td colspan="4" style="color:var(--muted)">No matching verified models.</td></tr>';
+      grid.innerHTML = '<div class="empty">No matching verified routes.</div>';
     } else {
-      tbody.innerHTML = filtered.map(m => `
-        <tr>
-          <td><strong>${m.name}</strong><div class="mono" style="color:var(--muted)">${m.id}</div></td>
-          <td>${routeBadge(m.provider)}</td>
-          <td class="mono"><strong>${fmtWin(m.contextWindow)}</strong> (${(m.contextWindow || 0).toLocaleString()})</td>
-          <td class="mono">${m.maxOutput ? fmtWin(m.maxOutput) : "—"}</td>
-        </tr>`).join("");
+      grid.innerHTML = filtered
+        .map((m) => {
+          const pk = providerKey(m.provider);
+          const ctx = Number(m.contextWindow || 0);
+          const pct = Math.min(100, Math.max(4, Math.round((ctx / MAX_SCALE) * 100)));
+          const outText = m.maxOutput ? `out ${fmtWin(m.maxOutput)}` : "out —";
+          return `
+            <article class="model-card">
+              <div class="m-head">
+                <div class="m-left">
+                  <div class="m-title">${esc(m.name)}</div>
+                  <div class="m-id" title="${esc(m.id)}">${esc(m.id)}</div>
+                </div>
+                <span class="pill ${pk}">${esc(providerLabel(pk))}</span>
+              </div>
+              <div class="m-bar-wrap">
+                <div class="m-track" aria-hidden="true"><div class="m-fill ${pk}" style="width:${pct}%"></div></div>
+                <div class="m-meta"><strong>${esc(fmtWin(ctx))}</strong></div>
+              </div>
+              <div class="m-sub">
+                <span>${esc(ctx.toLocaleString())} tok ctx</span>
+                <span>${esc(outText)}</span>
+              </div>
+            </article>`;
+        })
+        .join("");
     }
 
-    const checksEl = document.getElementById("checks");
-    checksEl.innerHTML = (doc.checks || []).map(c => {
-      const cls = (c.status || "PASS").toLowerCase();
-      return `<div class="check-row"><span class="pill ${cls}">${c.status}</span><span><strong>${c.id}</strong> — ${c.detail}</span></div>`;
-    }).join("");
+    // Doctor summary + checks (auto-open if any check warns/fails)
+    const docPill = document.getElementById("doctor-summary-pill");
+    docPill.className = `pill ${esc(docCls)}`;
+    docPill.textContent = warnFail ? `${warnFail} alert · ${passCount}/${checks.length} PASS` : `${passCount}/${checks.length} PASS`;
+    const docDetails = document.getElementById("doctor-details");
+    if (warnFail > 0) docDetails.open = true;
+
+    document.getElementById("checks").innerHTML = checks
+      .map((c) => {
+        const cls = String(c.status || "PASS").toLowerCase();
+        return `<div class="check-row"><span class="pill ${esc(cls)}">${esc(c.status)}</span><div><div class="check-id">${esc(c.id)}</div><div class="check-detail">${esc(c.detail)}</div></div></div>`;
+      })
+      .join("");
   }
 
   function applyResult(res) {
@@ -341,17 +995,21 @@
   });
 
   document.getElementById("filter").addEventListener("input", render);
+  document.getElementById("sort").addEventListener("change", render);
+  document.getElementById("toast-close").addEventListener("click", () => {
+    document.getElementById("toast").classList.remove("show");
+  });
   document.getElementById("btn-star").addEventListener("click", openStar);
-  document.getElementById("btn-star-foot").addEventListener("click", openStar);
   document.getElementById("btn-sync").addEventListener("click", async () => {
-    showToast("Syncing real context windows from routers…");
+    showToast("Syncing advertised context windows from routers…");
     const r = await callServer("hub_refresh", { windows_only: true });
-    showToast(r && r.ok ? `Synced real context windows for ${r.updated} models.` : (r && r.error) || "Sync failed");
+    showToast(r && r.ok ? `Synced context windows for ${r.updated} models.` : (r && r.error) || "Sync failed");
     await reloadAll();
   });
   document.getElementById("btn-doctor").addEventListener("click", async () => {
     showToast("Running security & reliability doctor…");
     await reloadAll();
+    document.getElementById("doctor-details").open = true;
     showToast(`Doctor complete: ${state.doctor ? state.doctor.overall : "done"}`);
   });
   document.getElementById("btn-on").addEventListener("click", async () => {
@@ -369,7 +1027,7 @@
 
   sendRpc("ui/initialize", {
     protocolVersion: "2026-01-26",
-    appInfo: { name: "Qualixar Model Hub", version: "1.0.0" },
+    appInfo: { name: "Qualixar Model Hub", version: "1.0.1" },
     appCapabilities: {}
   }).then((init) => {
     if (init && init.hostContext) applyHostContext(init.hostContext);

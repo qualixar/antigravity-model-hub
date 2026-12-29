@@ -97,6 +97,93 @@ class ContextHookTests(unittest.TestCase):
             )
             self.assertEqual(res2["injectSteps"], [])
 
+    def test_compact_command_skipped_and_rotate80_uses_10pct_buckets(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            brain = Path(td) / ".gemini" / "antigravity" / "brain" / "c2" / ".system_generated" / "logs"
+            brain.mkdir(parents=True)
+            tf = brain / "transcript.jsonl"
+            tf.write_text(
+                json.dumps({
+                    "type": "PLANNER_RESPONSE",
+                    "model": "gemini-4-neon-high",
+                    "input_tokens": 2_942,
+                    "cache_read_tokens": 430_000,
+                }) + "\n",
+                encoding="utf-8",
+            )
+
+            # /compact runs PreInvocation before CHECKPOINT — must not nag.
+            res_compact = handle_pre_invocation(
+                {
+                    "invocationNum": 0,
+                    "conversationId": "c2",
+                    "transcriptPath": str(tf),
+                    "modelName": "gemini-4-neon-high",
+                    "lastUserInput": "/compact keep decisions",
+                },
+                windows_table=SAMPLE_TABLE,
+                dedup_dir=Path(td),
+                ignore_external_hook=True,
+            )
+            self.assertEqual(res_compact["injectSteps"], [])
+
+            # 84.6% alerts once in the 80% bucket.
+            res_84 = handle_pre_invocation(
+                {
+                    "invocationNum": 0,
+                    "conversationId": "c2",
+                    "transcriptPath": str(tf),
+                    "modelName": "gemini-4-neon-high",
+                    "lastUserInput": "next question",
+                },
+                windows_table=SAMPLE_TABLE,
+                dedup_dir=Path(td),
+                ignore_external_hook=True,
+            )
+            self.assertEqual(len(res_84["injectSteps"]), 1)
+
+            # Stepping from 84.6% to 85.1% must stay inside the same 80% bucket.
+            tf.write_text(
+                tf.read_text(encoding="utf-8")
+                + json.dumps({
+                    "type": "PLANNER_RESPONSE",
+                    "model": "gemini-4-neon-high",
+                    "input_tokens": 2_789,
+                    "cache_read_tokens": 432_940,
+                }) + "\n",
+                encoding="utf-8",
+            )
+            res_85 = handle_pre_invocation(
+                {
+                    "invocationNum": 0,
+                    "conversationId": "c2",
+                    "transcriptPath": str(tf),
+                    "modelName": "gemini-4-neon-high",
+                    "lastUserInput": "one more",
+                },
+                windows_table=SAMPLE_TABLE,
+                dedup_dir=Path(td),
+                ignore_external_hook=True,
+            )
+            self.assertEqual(res_85["injectSteps"], [])
+
+            # After CHECKPOINT, pr_count resets to count post-compact steps.
+            tf.write_text(
+                tf.read_text(encoding="utf-8")
+                + json.dumps({"type": "CHECKPOINT", "input_tokens": 2_000, "cache_read_tokens": 435_000}) + "\n"
+                + json.dumps({
+                    "type": "PLANNER_RESPONSE",
+                    "model": "gemini-4-neon-high",
+                    "input_tokens": 10_000,
+                    "cache_read_tokens": 33_000,
+                }) + "\n",
+                encoding="utf-8",
+            )
+            post = read_transcript_metrics(tf, model_fallback="gemini-4-neon-high", windows_table=SAMPLE_TABLE)
+            self.assertEqual(post["compactions"], 1)
+            self.assertEqual(post["pr_count"], 1)
+            self.assertLess(post["pct"], 10.0)
+
 
 if __name__ == "__main__":
     unittest.main()

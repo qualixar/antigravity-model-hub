@@ -106,11 +106,24 @@
 
 ## Live Side-Pane Dashboard (MCP App)
 
-The plugin ships a built-in **Antigravity MCP App** (`ui://model-hub/dashboard.html`) that opens inside Antigravity's side pane or left sidebar. It shows your active mode, live loopback ports and RAM, every verified model with its **real context window**, and live Security &amp; Reliability Doctor checks — with zero secrets ever leaving disk.
+The plugin ships a built-in **Antigravity MCP App** (`ui://model-hub/dashboard.html`) that adapts cleanly between the narrow side pane (`aux_pane`) and the full left-sidebar view (`global`). It follows your light or dark host theme automatically, displays an **Advertised Context Mix** bar, proportional per-model context bars, provider filter chips, sorting, and a collapsible **Security &amp; Reliability Doctor** drawer — with zero secrets ever leaving disk.
 
-<p align="center">
-  <img src="assets/screenshots/sidecar-dashboard.webp" alt="Qualixar Model Hub MCP App side-pane dashboard showing live ports, RAM, real context windows, and PASS Doctor checks" width="88%">
-</p>
+<table>
+  <tr>
+    <td align="center" width="50%" valign="top">
+      <img src="assets/screenshots/sidecar-dashboard-dark.webp" width="100%" alt="Qualixar Model Hub dashboard in Dark Theme showing mode, loopback RAM, ports, proportional context bars, provider filters, and 6/6 PASS Doctor checks">
+      <br><b>Dark Theme</b><br>
+      <sub>Container-query cards, proportional context bars (105k–1M), and live 6/6 PASS Doctor checks.</sub>
+    </td>
+    <td align="center" width="50%" valign="top">
+      <img src="assets/screenshots/sidecar-dashboard-light.webp" width="100%" alt="Qualixar Model Hub dashboard in Light Theme showing mode, loopback RAM, ports, proportional context bars, provider filters, and 6/6 PASS Doctor checks">
+      <br><b>Light Theme</b><br>
+      <sub>Matches Antigravity's light host theme automatically via <code>styles.variables</code>.</sub>
+    </td>
+  </tr>
+</table>
+
+<sub>Re-captured from the <code>v1.0.1</code> UI showing 6 representative routes across <code>OR ·</code>, <code>Omni ·</code>, and <code>Free ·</code>; your live dashboard shows all passing routes from your local catalog.</sub>
 
 ---
 
