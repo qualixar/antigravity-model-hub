@@ -1,0 +1,11 @@
+{
+  "antigravity-model-hub-context": {
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "./scripts/launch-hook",
+        "timeout": 4
+      }
+    ]
+  }
+}

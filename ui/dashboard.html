@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qualixar Model Hub</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --surface: #f7f8fa;
+    --surface-2: #eff1f5;
+    --text: #16181d;
+    --muted: #5c6370;
+    --border: #dfe3eb;
+    --blue: #4285f4;
+    --red: #ea4335;
+    --amber: #fbbc04;
+    --green: #34a853;
+    --radius: 12px;
+  }
+  [data-theme="dark"] {
+    --bg: #111318;
+    --surface: #181b22;
+    --surface-2: #20242e;
+    --text: #eef1f6;
+    --muted: #98a2b3;
+    --border: #2a303d;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .spectrum {
+    height: 3px;
+    background: linear-gradient(90deg, var(--blue) 0% 25%, var(--red) 25% 50%, var(--amber) 50% 75%, var(--green) 75% 100%);
+  }
+  .wrap { padding: 16px; max-width: 960px; margin: 0 auto; }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-mark {
+    width: 32px; height: 32px; border-radius: 9px;
+    background: var(--surface-2); border: 1px solid var(--border);
+    display: grid; place-items: center;
+  }
+  .brand h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+  .brand .sub { font-size: 11px; color: var(--muted); }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  button {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    padding: 6px 11px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform .08s ease, border-color .15s ease;
+  }
+  button:hover { border-color: var(--blue); }
+  button:active { transform: translateY(1px); }
+  button:disabled { opacity: 0.55; cursor: default; }
+  button.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+  button.star {
+    background: rgba(251, 188, 4, 0.14);
+    border-color: rgba(251, 188, 4, 0.55);
+    color: var(--text);
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px;
+  }
+  .card .k { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .card .v { font-size: 18px; font-weight: 700; margin-top: 4px; }
+  .card .s { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600;
+  }
+  .pill.up, .pill.pass { background: rgba(52,168,83,0.16); color: var(--green); }
+  .pill.warn { background: rgba(251,188,4,0.18); color: #b77900; }
+  [data-theme="dark"] .pill.warn { color: var(--amber); }
+  .pill.down, .pill.fail { background: rgba(234,67,53,0.16); color: var(--red); }
+  .pill.or { background: rgba(66,133,244,0.16); color: var(--blue); }
+  .pill.omni { background: rgba(234,67,53,0.14); color: var(--red); }
+  .pill.free { background: rgba(52,168,83,0.15); color: var(--green); }
+  .section { margin-bottom: 14px; }
+  .section-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 8px; gap: 8px; flex-wrap: wrap;
+  }
+  .section-head h2 { margin: 0; font-size: 13px; font-weight: 700; }
+  input.search {
+    background: var(--surface); border: 1px solid var(--border); color: var(--text);
+    border-radius: 8px; padding: 5px 10px; font-size: 12px; min-width: 210px;
+  }
+  table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); font-size: 12px; }
+  th { font-size: 11px; color: var(--muted); font-weight: 600; background: var(--surface-2); }
+  tr:last-child td { border-bottom: none; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; }
+  .checks { display: grid; gap: 6px; }
+  .check-row {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px;
+  }
+  .banner {
+    display: none; padding: 9px 12px; border-radius: 9px; margin-bottom: 12px;
+    background: rgba(66,133,244,0.12); border: 1px solid rgba(66,133,244,0.35); font-size: 12px;
+  }
+  footer {
+    margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    color: var(--muted); font-size: 11px;
+  }
+</style>
+</head>
+<body>
+<div class="spectrum"></div>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="3.2" fill="#4285F4"/>
+          <circle cx="5" cy="6" r="2.2" fill="#EA4335"/>
+          <circle cx="19" cy="6" r="2.2" fill="#FBBC04"/>
+          <circle cx="12" cy="19.5" r="2.2" fill="#34A853"/>
+          <path d="M6.8 7.4L9.8 10M17.2 7.4L14.2 10M12 15.2V17.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Qualixar Model Hub</h1>
+        <div class="sub" id="subline">Loopback 127.0.0.1 · Zero boot RAM · Real context windows</div>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="btn-on" class="primary">Hub On</button>
+      <button id="btn-off">Hub Off</button>
+      <button id="btn-sync">Sync Windows</button>
+      <button id="btn-doctor">Doctor</button>
+      <button id="btn-star" class="star">⭐ Star on GitHub</button>
+    </div>
+  </header>
+
+  <div class="banner" id="toast"></div>
+  <div class="grid" id="cards"></div>
+
+  <div class="section">
+    <div class="section-head">
+      <h2>Verified Models (<span id="model-count">0</span>)</h2>
+      <input class="search" id="filter" type="search" placeholder="Filter by prefix, model, or window…">
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Picker Label</th>
+          <th>Route</th>
+          <th>Real Context</th>
+          <th>Max Output</th>
+        </tr>
+      </thead>
+      <tbody id="model-rows">
+        <tr><td colspan="4" style="color:var(--muted)">Loading live model catalog…</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="section">
+    <div class="section-head">
+      <h2>Security &amp; Reliability Doctor</h2>
+    </div>
+    <div class="checks" id="checks"></div>
+  </div>
+
+  <footer>
+    <span>Built by Qualixar (AI Reliability Engineering) · Loopback 127.0.0.1 only · Never prints secrets</span>
+    <button id="btn-star-foot" class="star">⭐ Love it? Star qualixar/antigravity-model-hub</button>
+  </footer>
+</div>
+
+<script>
+(() => {
+  const REPO_URL = "https://github.com/qualixar/antigravity-model-hub";
+  let nextId = 1;
+  const pending = new Map();
+  let state = { status: null, doctor: null, models: [] };
+
+  const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  document.documentElement.dataset.theme = prefersDark ? "dark" : "light";
+
+  function sendRpc(method, params) {
+    const id = nextId++;
+    return new Promise((resolve, reject) => {
+      pending.set(id, { resolve, reject });
+      window.parent.postMessage({ jsonrpc: "2.0", id, method, params: params || {} }, "*");
+      setTimeout(() => {
+        if (pending.has(id)) { pending.delete(id); reject(new Error("timeout")); }
+      }, 30000);
+    });
+  }
+
+  function sendNotify(method, params) {
+    window.parent.postMessage({ jsonrpc: "2.0", method, params: params || {} }, "*");
+  }
+
+  function applyHostContext(ctx) {
+    if (!ctx) return;
+    if (ctx.theme === "dark" || ctx.theme === "light") {
+      document.documentElement.dataset.theme = ctx.theme;
+    }
+  }
+
+  function fmtWin(n) {
+    if (!n) return "200k";
+    if (n >= 995000) return n <= 1060000 ? "1M" : (n / 1000000).toFixed(2) + "M";
+    return Math.round(n / 1000) + "k";
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.style.display = "block";
+  }
+
+  function routeBadge(provider) {
+    const p = (provider || "").toLowerCase();
+    if (p.includes("openrouter")) return '<span class="pill or">OR ·</span>';
+    if (p.includes("omni")) return '<span class="pill omni">Omni ·</span>';
+    if (p.includes("free")) return '<span class="pill free">Free ·</span>';
+    return '<span class="pill">' + p + '</span>';
+  }
+
+  function render() {
+    const st = state.status || {};
+    const doc = state.doctor || {};
+    const models = state.models || [];
+    const cards = document.getElementById("cards");
+    const svcs = st.services || {};
+    const modeClass = st.mode === "HUB" ? "up" : "pass";
+    const docClass = (doc.overall || "PASS").toLowerCase();
+
+    cards.innerHTML = [
+      `<div class="card"><div class="k">Active Mode</div><div class="v"><span class="pill ${modeClass}">${st.mode || "DEFAULT"}</span></div><div class="s">${st.runningAppRouted ? "App routed via :24180" : "App direct to Google"}${st.restartRequired ? " · restart to apply" : ""}</div></div>`,
+      `<div class="card"><div class="k">Loopback RAM</div><div class="v">${st.totalRamMb || 0} MB</div><div class="s">Boot autostart: ${st.bootAutostartClean === false ? "WARNING" : "0 MB (none)"}</div></div>`,
+      `<div class="card"><div class="k">Loopback Ports</div><div class="v mono">${["gateway","omniroute","freellmapi"].map(k => { const s = svcs[k] || {}; return `<span class="pill ${s.up ? "up" : "down"}">:${s.port || ""}</span>`; }).join(" ")}</div><div class="s">127.0.0.1 only</div></div>`,
+      `<div class="card"><div class="k">Doctor Health</div><div class="v"><span class="pill ${docClass}">${doc.overall || "—"}</span></div><div class="s">Last tested: ${st.lastRefreshDays == null ? "never" : st.lastRefreshDays + "d ago"}</div></div>`
+    ].join("");
+
+    const q = (document.getElementById("filter").value || "").toLowerCase().trim();
+    const filtered = models.filter(m => {
+      if (!q) return true;
+      return `${m.name} ${m.provider} ${m.id} ${fmtWin(m.contextWindow)}`.toLowerCase().includes(q);
+    });
+    document.getElementById("model-count").textContent = String(filtered.length);
+    const tbody = document.getElementById("model-rows");
+    if (!filtered.length) {
+      tbody.innerHTML = '<tr><td colspan="4" style="color:var(--muted)">No matching verified models.</td></tr>';
+    } else {
+      tbody.innerHTML = filtered.map(m => `
+        <tr>
+          <td><strong>${m.name}</strong><div class="mono" style="color:var(--muted)">${m.id}</div></td>
+          <td>${routeBadge(m.provider)}</td>
+          <td class="mono"><strong>${fmtWin(m.contextWindow)}</strong> (${(m.contextWindow || 0).toLocaleString()})</td>
+          <td class="mono">${m.maxOutput ? fmtWin(m.maxOutput) : "—"}</td>
+        </tr>`).join("");
+    }
+
+    const checksEl = document.getElementById("checks");
+    checksEl.innerHTML = (doc.checks || []).map(c => {
+      const cls = (c.status || "PASS").toLowerCase();
+      return `<div class="check-row"><span class="pill ${cls}">${c.status}</span><span><strong>${c.id}</strong> — ${c.detail}</span></div>`;
+    }).join("");
+  }
+
+  function applyResult(res) {
+    if (!res) return;
+    const sc = res.structuredContent || res;
+    if (sc.status && sc.doctor && Array.isArray(sc.models)) {
+      state = sc;
+      render();
+    }
+  }
+
+  window.__MODEL_HUB_PREVIEW__ = (snap, theme) => {
+    if (theme) document.documentElement.dataset.theme = theme;
+    applyResult(snap);
+  };
+
+  async function callServer(name, args) {
+    const res = await sendRpc("tools/call", { name, arguments: args || {} });
+    return res && res.structuredContent ? res.structuredContent : res;
+  }
+
+  async function reloadAll() {
+    const snap = await callServer("hub_dashboard", {});
+    applyResult(snap);
+  }
+
+  function openStar() {
+    sendRpc("ui/open-link", { url: REPO_URL }).catch(() => window.open(REPO_URL, "_blank", "noopener"));
+  }
+
+  window.addEventListener("message", (ev) => {
+    const msg = ev.data;
+    if (!msg || msg.jsonrpc !== "2.0") return;
+    if (msg.id != null && pending.has(msg.id)) {
+      const { resolve, reject } = pending.get(msg.id);
+      pending.delete(msg.id);
+      if (msg.error) reject(new Error(msg.error.message || "RPC error"));
+      else resolve(msg.result);
+      return;
+    }
+    if (msg.method === "ping" && msg.id != null) {
+      window.parent.postMessage({ jsonrpc: "2.0", id: msg.id, result: {} }, "*");
+    } else if (msg.method === "ui/notifications/tool-result") {
+      applyResult(msg.params);
+    } else if (msg.method === "ui/notifications/host-context-changed") {
+      applyHostContext(msg.params);
+    }
+  });
+
+  document.getElementById("filter").addEventListener("input", render);
+  document.getElementById("btn-star").addEventListener("click", openStar);
+  document.getElementById("btn-star-foot").addEventListener("click", openStar);
+  document.getElementById("btn-sync").addEventListener("click", async () => {
+    showToast("Syncing real context windows from routers…");
+    const r = await callServer("hub_refresh", { windows_only: true });
+    showToast(r && r.ok ? `Synced real context windows for ${r.updated} models.` : (r && r.error) || "Sync failed");
+    await reloadAll();
+  });
+  document.getElementById("btn-doctor").addEventListener("click", async () => {
+    showToast("Running security & reliability doctor…");
+    await reloadAll();
+    showToast(`Doctor complete: ${state.doctor ? state.doctor.overall : "done"}`);
+  });
+  document.getElementById("btn-on").addEventListener("click", async () => {
+    showToast("Turning Hub ON…");
+    const r = await callServer("hub_mode", { action: "on", skip_refresh: true });
+    showToast((r && r.message) || (r && r.error) || "Done");
+    await reloadAll();
+  });
+  document.getElementById("btn-off").addEventListener("click", async () => {
+    showToast("Turning Hub OFF…");
+    const r = await callServer("hub_mode", { action: "off" });
+    showToast((r && r.message) || (r && r.error) || "Done");
+    await reloadAll();
+  });
+
+  sendRpc("ui/initialize", {
+    protocolVersion: "2026-01-26",
+    appInfo: { name: "Qualixar Model Hub", version: "1.0.0" },
+    appCapabilities: {}
+  }).then((init) => {
+    if (init && init.hostContext) applyHostContext(init.hostContext);
+    sendNotify("ui/notifications/initialized", {});
+    reloadAll().catch(() => {});
+  }).catch(() => {});
+})();
+</script>
+</body>
+</html>

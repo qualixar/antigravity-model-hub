@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "antigravity-model-hub": {
+      "command": "sh",
+      "args": ["./scripts/launch-mcp"]
+    }
+  }
+}
