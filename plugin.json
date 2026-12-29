@@ -1,0 +1,17 @@
+{
+  "name": "antigravity-model-hub",
+  "displayName": "Qualixar Model Hub",
+  "version": "1.0.0",
+  "description": "On-demand loopback Model Hub for Google Antigravity. Keep your default plan untouched at zero RAM, then say \"hub on\" or \"hub off\" to route OpenRouter, OmniRoute, and FreeLLMAPI models through agy-byom with live tool-call verification and clean route prefixes.",
+  "author": {
+    "name": "Qualixar",
+    "url": "https://qualixar.com"
+  },
+  "homepage": "https://qualixar.com",
+  "repository": "https://github.com/qualixar/antigravity-model-hub",
+  "suggestedPrompts": [
+    "Set up Qualixar Model Hub on this machine (guide me step by step without pasting secrets in chat)",
+    "hub on",
+    "hub status"
+  ]
+}

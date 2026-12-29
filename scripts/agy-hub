@@ -1,0 +1,133 @@
+#!/usr/bin/env bash
+# agy-hub — On-demand switch between default Antigravity (zero router RAM) and Model Hub mode.
+# Nothing here starts at boot. Never prints keys, tokens, or config contents.
+#   agy-hub on      start local loopback services, auto-refresh if >3d old, sync passing models
+#   agy-hub off     remove injected router models cleanly; stop servers once app restarts
+#   agy-hub stop    stop local loopback services (refuses while running app is routed)
+#   agy-hub status  show mode, loopback ports, per-process RAM, and last tool-call test age
+set -u
+HUB="${AGY_HUB_DIR:-$HOME/.local/share/agy-hub}"
+AGENTS_DIR="$HUB/agents"
+PORTS=(20128 3001 24180)
+OS_NAME="$(uname -s)"
+
+listening() { lsof -nP -iTCP:"$1" -sTCP:LISTEN >/dev/null 2>&1; }
+
+app_routed() {
+  [ "${CLOUD_CODE_URL:-}" = "http://127.0.0.1:24180" ] && pgrep -f 'Antigravity' >/dev/null 2>&1 && return 0
+  if [ "$OS_NAME" = "Darwin" ]; then
+    for pid in $(pgrep -f 'language_server' 2>/dev/null); do
+      ps eww -p "$pid" 2>/dev/null | grep -q 'CLOUD_CODE_URL=http://127.0.0.1:24180' && return 0
+    done
+  fi
+  lsof -nP -iTCP:24180 -sTCP:ESTABLISHED 2>/dev/null | grep -qv agy-byom && return 0
+  return 1
+}
+
+synced() { grep -q 'customModelsConfig\|24180' "$HOME/.gemini/antigravity/settings.json" 2>/dev/null; }
+
+start_servers() {
+  if [ "$OS_NAME" = "Darwin" ] && [ -d "$AGENTS_DIR" ]; then
+    local uid_n
+    uid_n=$(id -u)
+    for plist in "$AGENTS_DIR"/*.plist; do
+      [ -f "$plist" ] || continue
+      local label
+      label="$(basename "$plist" .plist)"
+      launchctl bootstrap "gui/$uid_n" "$plist" 2>/dev/null || launchctl kickstart "gui/$uid_n/$label" 2>/dev/null
+    done
+  elif [ -x "$HUB/start-services.sh" ]; then
+    "$HUB/start-services.sh"
+  else
+    echo "  No local service launchers found in $AGENTS_DIR (run first-time setup via the model-hub skill)."
+  fi
+  for p in "${PORTS[@]}"; do
+    for _ in $(seq 1 20); do listening "$p" && break; sleep 1; done
+    listening "$p" && echo "  127.0.0.1:$p up" || echo "  127.0.0.1:$p down (skipped or not configured)"
+  done
+}
+
+stop_servers() {
+  if [ "$OS_NAME" = "Darwin" ] && [ -d "$AGENTS_DIR" ]; then
+    local uid_n
+    uid_n=$(id -u)
+    for plist in "$AGENTS_DIR"/*.plist; do
+      [ -f "$plist" ] || continue
+      local label
+      label="$(basename "$plist" .plist)"
+      launchctl bootout "gui/$uid_n/$label" 2>/dev/null || true
+    done
+  elif [ -x "$HUB/stop-services.sh" ]; then
+    "$HUB/stop-services.sh"
+  fi
+  sleep 1
+  for p in "${PORTS[@]}"; do
+    listening "$p" && echo "  127.0.0.1:$p still up" || echo "  127.0.0.1:$p stopped"
+  done
+}
+
+file_mtime_epoch() {
+  if [ "$OS_NAME" = "Darwin" ]; then stat -f %m "$1"; else stat -c %Y "$1"; fi
+}
+
+case "${1:-status}" in
+  on)
+    echo "Starting loopback Model Hub servers (this session only; zero boot autostart)..."
+    start_servers
+    listening 24180 || { echo "Gateway 127.0.0.1:24180 is not listening; aborting before modifying Antigravity."; exit 1; }
+    STAMP="$HUB/last_refresh"
+    if [ ! -f "$STAMP" ] || [ $(( $(date +%s) - $(file_mtime_epoch "$STAMP") )) -gt 259200 ]; then
+      echo "Model test cache is older than 3 days: re-testing free models with real tool calls (1-2 min)..."
+      python3 "$HUB/refresh_models.py" 2>&1 | grep -E '^(tested|openrouter|omniroute|freellmapi|candidates)' || echo "  refresh failed; keeping previous verified list"
+    else
+      echo "Verified model list is fresh ($(( ($(date +%s) - $(file_mtime_epoch "$STAMP")) / 86400 )) days old)."
+    fi
+    agy-byom sync-antigravity 2>&1 | head -n 3
+    echo "HUB ON. Restart Antigravity once when your active chats finish."
+    echo "Picker routes: native models -> Google direct; 'OR ·' OpenRouter, 'Omni ·' OmniRoute, 'Free ·' FreeLLMAPI."
+    ;;
+  off)
+    agy-byom sync-antigravity --remove 2>&1 | head -n 2
+    if app_routed; then
+      echo "Running Antigravity is still routed via the gateway, so servers stay up to keep live sessions alive."
+      echo "Quit and reopen Antigravity, then run: agy-hub stop   (or reboot — nothing auto-starts)."
+    else
+      stop_servers
+      echo "HUB OFF. Antigravity is back on pure default mode (0 MB hub RAM)."
+    fi
+    ;;
+  stop)
+    if app_routed; then
+      echo "Refusing: the running Antigravity Desktop App is still routed via 127.0.0.1:24180. Restart it first."
+      exit 1
+    fi
+    stop_servers
+    ;;
+  status)
+    synced && echo "Settings: HUB (route-prefixed free models synced)" || echo "Settings: DEFAULT (native Antigravity only)"
+    app_routed && echo "Running app: ROUTED via 127.0.0.1:24180 (restart needed to change mode)" || echo "Running app: direct to Google"
+    for p in "${PORTS[@]}"; do
+      pid=$(lsof -tiTCP:"$p" -sTCP:LISTEN 2>/dev/null | head -n 1)
+      if [ -n "$pid" ]; then
+        rss_mb=$(( $(ps -o rss= -p "$pid") / 1024 ))
+        echo "  127.0.0.1:$p up   pid $pid   ${rss_mb} MB"
+      else
+        echo "  127.0.0.1:$p down"
+      fi
+    done
+    if [ -f "$HUB/last_refresh" ]; then
+      echo "Models last tested: $(( ($(date +%s) - $(file_mtime_epoch "$HUB/last_refresh")) / 86400 )) days ago (auto re-tests on 'on' after 3 days)"
+    else
+      echo "Models never tested"
+    fi
+    if [ "$OS_NAME" = "Darwin" ] && ls "$HOME/Library/LaunchAgents" 2>/dev/null | grep -qE 'agy.byom|freellmapi|omniroute'; then
+      echo "WARNING: a router plist exists in ~/Library/LaunchAgents (would auto-start on boot)"
+    else
+      echo "Boot autostart: none"
+    fi
+    ;;
+  *)
+    echo "usage: agy-hub on|off|stop|status"
+    exit 2
+    ;;
+esac
