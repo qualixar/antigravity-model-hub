@@ -1,6 +1,6 @@
 ---
 name: model-hub
-description: On-demand loopback Model Hub plugin for Google Antigravity. Keeps your native plan untouched at 0 MB boot RAM, verifies real tool-calling and context windows across OpenRouter, OmniRoute, and FreeLLMAPI via agy-byom v1.6.0+, and exposes MCP tools plus the Model Hub side-pane dashboard. Use when setting up Model Hub, switching with "hub on" / "hub off" / "hub status", opening the dashboard, refreshing models, or running doctor checks.
+description: "On-demand loopback Model Hub (0 MB boot RAM, agy-byom v1.6+): \"hub on/off/status\", dashboard, refresh, doctor."
 ---
 
 # Qualixar Model Hub (Default Plan First, Free Routers On Demand)

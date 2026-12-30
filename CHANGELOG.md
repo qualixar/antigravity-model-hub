@@ -2,6 +2,11 @@
 
 All notable changes to Qualixar Antigravity Model Hub are recorded here. This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.4] - 2026-12-31
+
+### Improved
+- **Color-coded Live vs. Offline button states (`ui/dashboard.html`)**: Header now displays a pulsing green `LIVE · HUB ON` badge (with green `● Hub Live` and red-outlined `Turn Hub Off` action buttons) when active, and a red `OFFLINE · HUB OFF` badge (with blue `Turn Hub On` and red-tinted `● Hub Off` buttons) when stopped, with updated Dark and Light README screenshots.
+
 ## [1.0.3] - 2026-12-31
 
 ### Fixed

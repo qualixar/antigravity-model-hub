@@ -123,7 +123,7 @@ The plugin ships a built-in **Antigravity MCP App** (`ui://model-hub/dashboard.h
   </tr>
 </table>
 
-<sub>Captured from the <code>v1.0.3</code> UI showing representative routes across <code>OR ·</code>, <code>Omni ·</code>, and <code>Free ·</code> with real modality badges, live <code>HUB ON</code> / <code>HUB OFF</code> status, and 8s visibility-gated auto-refresh; your live dashboard displays every passing route in your local catalog.</sub>
+<sub>Captured from the <code>v1.0.4</code> UI showing representative routes across <code>OR ·</code>, <code>Omni ·</code>, and <code>Free ·</code> with real modality badges, color-coded <code>LIVE · HUB ON</code> / <code>OFFLINE · HUB OFF</code> buttons, and 8s visibility-gated auto-refresh; your live dashboard displays every passing route in your local catalog.</sub>
 
 ---
 

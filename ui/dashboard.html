@@ -808,7 +808,7 @@
   </section>
 
   <footer>
-    <span>Qualixar · AI Reliability Engineering · <span class="mono" id="version-tag">v1.0.3</span></span>
+    <span>Qualixar · AI Reliability Engineering · <span class="mono" id="version-tag">v1.0.4</span></span>
     <button id="btn-star" class="ghost-star" type="button">★ Star on GitHub</button>
   </footer>
 </div>
@@ -822,7 +822,7 @@
   let activeProvider = "all";
   let visionOnly = false;
   let busy = false;
-  let state = { version: "1.0.3", status: null, doctor: null, models: [] };
+  let state = { version: "1.0.4", status: null, doctor: null, models: [] };
 
   const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
   document.documentElement.dataset.theme = prefersDark ? "dark" : "light";
@@ -977,7 +977,7 @@
     const modePill = document.getElementById("header-mode");
     modePill.className = `pill ${isHub ? (st.runningAppRouted ? "up" : "warn") : "off"}`;
     modePill.innerHTML = `<span class="mode-dot ${isHub ? "" : "idle"}"></span>${esc(modeLabel)}`;
-    document.getElementById("version-tag").textContent = "v" + (state.version || "1.0.3");
+    document.getElementById("version-tag").textContent = "v" + (state.version || "1.0.4");
 
     const btnOn = document.getElementById("btn-on");
     const btnOff = document.getElementById("btn-off");
@@ -1248,7 +1248,7 @@
 
   sendRpc("ui/initialize", {
     protocolVersion: "2026-01-26",
-    appInfo: { name: "Qualixar Model Hub", version: "1.0.3" },
+    appInfo: { name: "Qualixar Model Hub", version: "1.0.4" },
     appCapabilities: {}
   }).then((init) => {
     if (init && init.hostContext) applyHostContext(init.hostContext);
