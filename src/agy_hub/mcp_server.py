@@ -11,17 +11,40 @@ Exposes:
 
 from __future__ import annotations
 
+import importlib
 import json
 import sys
 from pathlib import Path
 from typing import Any
 
 from . import REPO_URL, __version__
-from .cli import cmd_off, cmd_on
-from .config import read_models_redacted
-from .discovery import refresh_models, sync_windows_only
-from .doctor import run_doctor
-from .process import get_status, kickstart_gateway, stop_servers
+from . import cli as _cli_mod
+from . import config as _cfg_mod
+from . import discovery as _disc_mod
+from . import doctor as _doc_mod
+from . import process as _proc_mod
+
+_LAST_MTIME: float = 0.0
+
+
+def _hot_reload_if_changed() -> None:
+    """Hot-reload agy_hub modules if source files changed on disk so MCP never serves stale logic."""
+    global _LAST_MTIME
+    pkg_dir = Path(__file__).resolve().parent
+    try:
+        latest = max(p.stat().st_mtime for p in pkg_dir.glob("*.py"))
+    except OSError:
+        return
+    if _LAST_MTIME == 0.0:
+        _LAST_MTIME = latest
+        return
+    if latest > _LAST_MTIME:
+        _LAST_MTIME = latest
+        for mod in (_cfg_mod, _proc_mod, _disc_mod, _doc_mod, _cli_mod):
+            try:
+                importlib.reload(mod)
+            except Exception:
+                pass
 
 APP_URI = "ui://model-hub/dashboard.html"
 APP_MIME = "text/html;profile=mcp-app"
@@ -135,8 +158,9 @@ def list_resources() -> list[dict[str, Any]]:
 
 
 def _dashboard_snapshot() -> dict[str, Any]:
-    doc = run_doctor()
-    models = read_models_redacted()
+    _hot_reload_if_changed()
+    doc = _doc_mod.run_doctor()
+    models = _cfg_mod.read_models_redacted()
     return {
         "version": __version__,
         "repoUrl": REPO_URL,
@@ -147,23 +171,25 @@ def _dashboard_snapshot() -> dict[str, Any]:
 
 
 def call_tool(name: str, arguments: dict[str, Any] | None = None) -> dict[str, Any]:
+    _hot_reload_if_changed()
     args = arguments if isinstance(arguments, dict) else {}
     if name == "hub_dashboard":
         snap = _dashboard_snapshot()
         st = snap["status"]
+        mode_lbl = "HUB ON" if st["mode"] == "HUB" else "HUB OFF"
         summary = (
-            f"Qualixar Model Hub v{__version__} | Mode: {st['mode']} | "
+            f"Qualixar Model Hub v{__version__} | Mode: {mode_lbl} | "
             f"Verified models: {len(snap['models'])} | Doctor: {snap['doctor']['overall']} | "
             f"RAM: {st['totalRamMb']} MB"
         )
         return {"content": [{"type": "text", "text": summary}], "structuredContent": snap}
 
     if name == "hub_status":
-        st = get_status()
+        st = _proc_mod.get_status()
         return {"content": [{"type": "text", "text": json.dumps(st, indent=2)}], "structuredContent": st}
 
     if name == "hub_models":
-        rows = read_models_redacted()
+        rows = _cfg_mod.read_models_redacted()
         prov = str(args.get("provider") or "").strip().lower()
         if prov:
             rows = [r for r in rows if r["provider"].lower() == prov]
@@ -171,17 +197,17 @@ def call_tool(name: str, arguments: dict[str, Any] | None = None) -> dict[str, A
         return {"content": [{"type": "text", "text": json.dumps(payload, indent=2)}], "structuredContent": payload}
 
     if name == "hub_doctor":
-        res = run_doctor(probe_vision_live=bool(args.get("probe_vision", False)))
+        res = _doc_mod.run_doctor(probe_vision_live=bool(args.get("probe_vision", False)))
         return {"content": [{"type": "text", "text": json.dumps(res, indent=2)}], "structuredContent": res}
 
     if name == "hub_mode":
         action = str(args.get("action") or "").strip().lower()
         if action == "on":
-            res = cmd_on(skip_refresh=bool(args.get("skip_refresh", False)))
+            res = _cli_mod.cmd_on(skip_refresh=bool(args.get("skip_refresh", False)))
         elif action == "off":
-            res = cmd_off()
+            res = _cli_mod.cmd_off()
         elif action == "stop":
-            res = stop_servers(force=False)
+            res = _proc_mod.stop_servers(force=False)
         else:
             return {
                 "isError": True,
@@ -192,9 +218,9 @@ def call_tool(name: str, arguments: dict[str, Any] | None = None) -> dict[str, A
     if name == "hub_refresh":
         windows_only = bool(args.get("windows_only", True))
         cap = args.get("cap")
-        res = sync_windows_only() if windows_only else refresh_models(cap=int(cap) if cap is not None else None)
+        res = _disc_mod.sync_windows_only() if windows_only else _disc_mod.refresh_models(cap=int(cap) if cap is not None else None)
         if res.get("ok"):
-            kickstart_gateway()
+            _proc_mod.kickstart_gateway()
         return {"content": [{"type": "text", "text": json.dumps(res, indent=2)}], "structuredContent": res}
 
     return {"isError": True, "content": [{"type": "text", "text": f"Unknown tool: {name}"}]}

@@ -1,7 +1,7 @@
 {
   "name": "antigravity-model-hub",
   "displayName": "Qualixar Model Hub",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "On-demand loopback Model Hub for Google Antigravity. Keep your native plan untouched at 0 MB boot RAM, verify real tool-calling and context windows across OpenRouter, OmniRoute, and FreeLLMAPI, and manage everything from chat or the live Model Hub side-pane dashboard.",
   "logo": "assets/logo.svg",
   "author": {

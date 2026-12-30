@@ -123,7 +123,7 @@ The plugin ships a built-in **Antigravity MCP App** (`ui://model-hub/dashboard.h
   </tr>
 </table>
 
-<sub>Captured from the <code>v1.0.2</code> UI showing representative routes across <code>OR ·</code>, <code>Omni ·</code>, and <code>Free ·</code> with real modality badges; your live dashboard displays every passing route in your local catalog.</sub>
+<sub>Captured from the <code>v1.0.3</code> UI showing representative routes across <code>OR ·</code>, <code>Omni ·</code>, and <code>Free ·</code> with real modality badges, live <code>HUB ON</code> / <code>HUB OFF</code> status, and 8s visibility-gated auto-refresh; your live dashboard displays every passing route in your local catalog.</sub>
 
 ---
 
@@ -243,7 +243,7 @@ Every route earns its slot in the picker by passing a live tool-call handshake (
 
 ## Capabilities
 
-1. **On-Demand Mode Switching (`hub on` / `hub off` / `hub stop`):** Automatic `settings.json` backup before every change; refuses `stop` while a live Antigravity session is still routed through `:24180`.
+1. **Live `Hub On` / `Hub Off` Hot-Toggle (`hub on` / `hub off` / `hub stop`):** Automatic `settings.json` backup before every change. When Antigravity is attached to `127.0.0.1:24180`, `hub off` immediately stops OmniRoute (`:20128`) and FreeLLMAPI (`:3001`) — including detached `--daemon` processes — and disables router models on `:24180` so `Hub Off` and `Hub On` switch live with **zero Antigravity restart**. When Antigravity is unattached, `hub off` stops all three servers down to `0 MB` RAM.
 2. **MCP Server + Live Side-Pane Dashboard (`antigravity-model-hub`):** Six zero-dependency stdio MCP tools (`hub_dashboard`, `hub_status`, `hub_models`, `hub_doctor`, `hub_mode`, `hub_refresh`) so Antigravity can check status, sync windows, and open the visual dashboard without shell friction.
 3. **Dynamic Per-Model Context Hook (`hooks.json`):** Strictly advisory `PreInvocation` hook reading secret-free `model_windows.json`. Understands Gemini (`512k`/`1M`), Claude 5.5 (`512k`/`1M`) vs legacy Claude (`200k`), and every router model (`105k`–`1.05M`), and alerts **`🚨 OVER MODEL WINDOW`** if you switch a large chat onto a smaller-window free model. Silent under `50%` fill and yields automatically if you already run a personal global context hook.
 4. **Security, Vision &amp; Reliability Doctor (`agy-hub doctor`):** Flags `agy-byom < v1.6.0` (the 32 MiB JSON truncation HTTP 400 bug), verifies vision-capable models declare `"image"` in `inputs` with a valid `routing.multimodalModel` fallback, checks `127.0.0.1` binding, OmniRoute `HTTP 401` lock, `0600` secret file permissions, and zero boot-autostart cleanliness. Run `agy-hub doctor --vision` to send a real 64×64 red PNG through `127.0.0.1:24180` and verify pixel comprehension live.
@@ -297,7 +297,7 @@ Add `--json` to any command for scriptable JSON output.
 
 - **Zero secrets in chat or stdout:** Never paste raw API keys into chat. Store keys in `~/.antigravity-hub.env` (`chmod 600`). `agy-byom`'s `config.json` is restricted to `chmod 600`, but resolved keys remain plaintext on disk — never commit it to Git or sync it to cloud drives.
 - **No OAuth account pooling:** Keep Google/Antigravity OAuth pooling strictly OFF in OmniRoute and every third-party router (Antigravity Terms Section 6).
-- **One restart per mode change:** Antigravity reads its model endpoint once at launch, so switching between Default mode and Hub mode always takes one app restart.
+- **Zero-restart hot toggle once attached:** Attaching a fresh Antigravity window to `127.0.0.1:24180` takes one initial launch; after that, `hub off` and `hub on` switch live inside that session without restarting Antigravity (stopping OmniRoute &amp; FreeLLMAPI immediately when OFF, or stopping all three down to `0 MB` when unattached).
 - **Free-tier rate limits (`HTTP 429`):** Upstream free models enforce per-minute and daily caps. Treat Model Hub as a reliable backup lane when native quota runs low, not a drop-in replacement for paid SLAs.
 - **Requires `agy-byom >= v1.6.0`:** Earlier versions (`<= v1.5.13`) truncated native passthrough bodies at `32 MiB`, triggering `HTTP 400 Invalid JSON payload received. Closing quote expected in string` on large chats. `agy-hub doctor` flags this automatically.
 - **Vision, audio &amp; inline video scope:** Images (`image/*`) and audio (`audio/*`) forward cleanly to multimodal OpenRouter, OmniRoute, FreeLLMAPI, and Ollama routes once `inputs` is synced. Inline `video/*` over OpenAI-compatible routers is not yet translated by `agy-byom v1.6.0` (use native Google Gemini models for inline video until upstream `agy-byom` adds `video_url` translation).

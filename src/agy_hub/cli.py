@@ -11,10 +11,24 @@ import time
 from typing import Any
 
 from . import REPO_URL, __version__
-from .config import DEFAULT_PORTS, antigravity_settings_paths, backup_file, last_refresh_path, read_models_redacted
+from .config import (
+    DEFAULT_PORTS,
+    antigravity_settings_paths,
+    backup_file,
+    last_refresh_path,
+    read_models_redacted,
+    set_byom_providers_enabled,
+)
 from .discovery import refresh_models, sync_windows_only
 from .doctor import run_doctor
-from .process import get_status, is_port_listening, kickstart_gateway, start_servers, stop_servers
+from .process import (
+    get_status,
+    is_app_routed_via_gateway,
+    is_port_listening,
+    kickstart_gateway,
+    start_servers,
+    stop_servers,
+)
 
 
 def _run_agy_byom(args: list[str]) -> tuple[int, str]:
@@ -37,6 +51,7 @@ def cmd_on(*, skip_refresh: bool = False) -> dict[str, Any]:
             "start": start_res,
         }
 
+    set_byom_providers_enabled(True)
     refreshed = None
     stamp = last_refresh_path()
     stale = (not stamp.is_file()) or ((time.time() - stamp.stat().st_mtime) > 259_200)
@@ -47,47 +62,65 @@ def cmd_on(*, skip_refresh: bool = False) -> dict[str, Any]:
 
     kickstart_gateway()
     rc, sync_out = _run_agy_byom(["sync-antigravity"])
+    routed = is_app_routed_via_gateway()
     return {
         "ok": rc == 0,
         "mode": "HUB",
-        "restartRequired": True,
+        "restartRequired": not routed,
         "refresh": refreshed,
         "syncOutput": "\n".join(sync_out.splitlines()[:4]),
-        "message": "HUB ON. Quit and reopen Antigravity once when active chats finish.",
+        "message": (
+            "HUB ON (live — zero restart needed). Open or refresh the model picker to use all verified routes."
+            if routed
+            else "HUB ON. Reopen Antigravity once to attach this window to 127.0.0.1:24180 (after that, Hub On/Off toggles live without restarting)."
+        ),
     }
 
 
 def cmd_off() -> dict[str, Any]:
     for sp in antigravity_settings_paths():
         backup_file(sp)
-    rc, rm_out = _run_agy_byom(["sync-antigravity", "--remove"])
+    routed = is_app_routed_via_gateway()
+    disabled_providers = set_byom_providers_enabled(False)
     stop_res = stop_servers(force=False)
-    if stop_res.get("refused"):
+
+    if routed:
+        # Keep the lightweight :24180 passthrough + desktop hook intact so live chats never break
+        # AND turning Hub back ON later takes zero Antigravity restart.
+        kickstart_gateway()
         return {
-            "ok": rc == 0,
+            "ok": True,
             "mode": "DEFAULT",
+            "disabledProviders": disabled_providers,
             "serversStopped": False,
-            "restartRequired": True,
-            "syncOutput": "\n".join(rm_out.splitlines()[:3]),
+            "backendsStopped": True,
+            "restartRequired": False,
+            "ports": stop_res.get("ports", {}),
             "message": (
-                "Router entries removed. Running Antigravity is still routed via 127.0.0.1:24180, "
-                "so servers stay up to keep live sessions alive. Quit and reopen Antigravity, then run `agy-hub stop` (or reboot)."
+                "HUB OFF (live — zero restart needed). OmniRoute & FreeLLMAPI stopped; "
+                "all router models disabled on :24180 while keeping native models active."
             ),
         }
+
+    rc, rm_out = _run_agy_byom(["sync-antigravity", "--remove"])
     return {
-        "ok": rc == 0,
+        "ok": rc == 0 and bool(stop_res.get("ok", True)),
         "mode": "DEFAULT",
+        "disabledProviders": disabled_providers,
         "serversStopped": True,
+        "backendsStopped": True,
         "restartRequired": False,
+        "ports": stop_res.get("ports", {}),
         "syncOutput": "\n".join(rm_out.splitlines()[:3]),
-        "message": "HUB OFF. Antigravity is back on pure default mode (0 MB hub RAM).",
+        "message": "HUB OFF. All loopback servers stopped (0 MB hub RAM).",
     }
 
 
 def _print_status_human(st: dict[str, Any]) -> None:
+    label = "HUB ON" if st["mode"] == "HUB" else "HUB OFF"
     print(f"Qualixar Antigravity Model Hub v{__version__}  ({REPO_URL})")
-    print(f"Settings:     {st['mode']} ({'router models synced' if st['settingsSynced'] else 'native Antigravity only'})")
-    print(f"Running app:  {'ROUTED via 127.0.0.1:24180 (restart needed to change)' if st['runningAppRouted'] else 'direct to Google'}")
+    print(f"Mode:         {label} ({'router models active' if st['mode'] == 'HUB' else 'native Antigravity only'})")
+    print(f"Running app:  {'ATTACHED to 127.0.0.1:24180 (zero-restart hot toggle ready)' if st['runningAppRouted'] else 'direct to Google'}")
     for name, info in st["services"].items():
         if info["up"]:
             ram = f"{info['ramMb']} MB" if info["ramMb"] is not None else "n/a"

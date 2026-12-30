@@ -50,6 +50,10 @@ def pids_dir() -> Path:
     return hub_dir() / "pids"
 
 
+def enabled_providers_state_path() -> Path:
+    return hub_dir() / "enabled_providers.json"
+
+
 def byom_config_path() -> Path:
     env = os.environ.get("AGY_BYOM_CONFIG", "").strip()
     if env:
@@ -132,16 +136,95 @@ def backup_file(path: Path) -> Path | None:
     return dest
 
 
-def is_hub_synced(settings_path: Path | None = None) -> bool:
+def has_enabled_byom_providers(cfg_path: Path | None = None) -> bool:
+    """True when agy-byom config has at least one enabled provider with an enabled model."""
+    target = cfg_path or byom_config_path()
+    if not target.is_file():
+        return False
+    try:
+        data = json.loads(target.read_text(encoding="utf-8"))
+    except Exception:
+        return False
+    for prov in data.get("providers", []):
+        if not isinstance(prov, dict) or prov.get("enabled") is False:
+            continue
+        for m in prov.get("models", []):
+            if isinstance(m, dict) and m.get("enabled") is not False:
+                return True
+    return False
+
+
+def set_byom_providers_enabled(
+    enabled: bool,
+    *,
+    cfg_path: Path | None = None,
+    state_path: Path | None = None,
+) -> list[str]:
+    """Enable or disable router providers in agy-byom config for zero-restart hot toggling."""
+    target = cfg_path or byom_config_path()
+    if not target.is_file():
+        return []
+    try:
+        data = json.loads(target.read_text(encoding="utf-8"))
+    except Exception:
+        return []
+
+    st_file = state_path or enabled_providers_state_path()
+    providers = [p for p in data.get("providers", []) if isinstance(p, dict)]
+    changed: list[str] = []
+
+    if not enabled:
+        currently_on = [str(p.get("id")) for p in providers if p.get("enabled") is not False and p.get("id")]
+        if currently_on:
+            st_file.parent.mkdir(parents=True, exist_ok=True)
+            st_file.write_text(json.dumps({"providers": currently_on}, indent=2) + "\n", encoding="utf-8")
+        for p in providers:
+            if p.get("enabled") is not False:
+                p["enabled"] = False
+                changed.append(str(p.get("id") or ""))
+    else:
+        restore_ids: set[str] = set()
+        if st_file.is_file():
+            try:
+                saved = json.loads(st_file.read_text(encoding="utf-8")).get("providers", [])
+                if isinstance(saved, list):
+                    restore_ids = {str(x) for x in saved if x}
+            except Exception:
+                pass
+        if not restore_ids:
+            restore_ids = {str(p.get("id")) for p in providers if p.get("id") and p.get("models")}
+        for p in providers:
+            pid = str(p.get("id") or "")
+            if pid in restore_ids and p.get("enabled") is False:
+                p["enabled"] = True
+                changed.append(pid)
+
+    if changed:
+        backup_file(target)
+        target.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+        chmod_owner_only(target)
+    return changed
+
+
+def is_hub_synced(settings_path: Path | None = None, cfg_path: Path | None = None) -> bool:
+    """True when Hub routes are active (either synced in settings.json or enabled on active gateway)."""
     target = settings_path or (Path.home() / ".gemini" / "antigravity" / "settings.json")
+    settings_has_models = False
     try:
         raw = target.read_text(encoding="utf-8", errors="ignore")
-        return ("customModelsConfig" in raw) or ("127.0.0.1:24180" in raw)
+        settings_has_models = ("customModelsConfig" in raw) or ("127.0.0.1:24180" in raw)
     except OSError:
+        pass
+    if not settings_has_models:
         return False
+    # If agy-byom config exists and all providers were explicitly hot-disabled, Hub is OFF
+    cfg = cfg_path or byom_config_path()
+    if cfg.is_file():
+        return has_enabled_byom_providers(cfg)
+    return True
 
 
-def read_models_redacted(cfg_path: Path | None = None) -> list[dict[str, Any]]:
+def read_models_redacted(cfg_path: Path | None = None, *, include_disabled_providers: bool = True) -> list[dict[str, Any]]:
     """Return ONLY non-secret model metadata from agy-byom config (never API keys/headers/URLs)."""
     target = cfg_path or byom_config_path()
     if not target.is_file():
@@ -153,6 +236,8 @@ def read_models_redacted(cfg_path: Path | None = None) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     for prov in data.get("providers", []):
         if not isinstance(prov, dict):
+            continue
+        if not include_disabled_providers and prov.get("enabled") is False:
             continue
         pid = str(prov.get("id") or "")
         for m in prov.get("models", []):

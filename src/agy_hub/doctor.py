@@ -81,12 +81,15 @@ def _check_multimodal_config(cfg: Path) -> tuple[str, str, str | None]:
     except Exception as exc:
         return "WARN", f"Could not parse agy-byom config ({type(exc).__name__})", None
 
+    providers = [p for p in data.get("providers", []) if isinstance(p, dict)]
+    any_prov_enabled = any(p.get("enabled") is not False for p in providers)
+
     vision_models: list[str] = []
     audio_models: list[str] = []
     misconfigured: list[str] = []
     valid_refs: set[str] = set()
-    for prov in data.get("providers", []):
-        if not isinstance(prov, dict) or prov.get("enabled") is False:
+    for prov in providers:
+        if any_prov_enabled and prov.get("enabled") is False:
             continue
         pid = str(prov.get("id") or "")
         for m in prov.get("models", []):
@@ -136,7 +139,8 @@ def _check_multimodal_config(cfg: Path) -> tuple[str, str, str | None]:
         return "WARN", "Zero enabled models declare 'image' input modality.", None
     aud_note = f", {len(audio_models)} audio" if audio_models else ""
     mm_note = f"; fallback={mm_model}" if mm_model else ""
-    return "PASS", f"{len(vision_models)} vision-enabled routes{aud_note}{mm_note}", probe_target
+    off_note = " (Hub currently OFF)" if not any_prov_enabled else ""
+    return "PASS", f"{len(vision_models)} vision-enabled routes{aud_note}{mm_note}{off_note}", probe_target
 
 
 def run_doctor(

@@ -5,13 +5,22 @@ from __future__ import annotations
 import os
 import platform
 import shutil
+import signal
 import socket
 import subprocess
 import time
 from pathlib import Path
 from typing import Any
 
-from .config import DEFAULT_PORTS, LOOPBACK_HOST, agents_dir, hub_dir, is_hub_synced, last_refresh_path
+from .config import (
+    DEFAULT_PORTS,
+    LOOPBACK_HOST,
+    agents_dir,
+    has_enabled_byom_providers,
+    hub_dir,
+    is_hub_synced,
+    last_refresh_path,
+)
 
 
 def is_port_listening(port: int, host: str = LOOPBACK_HOST, timeout: float = 0.25) -> bool:
@@ -98,7 +107,8 @@ def is_app_routed_via_gateway() -> bool:
                 env_out = subprocess.run(
                     ["ps", "eww", "-p", pid], capture_output=True, text=True, timeout=3, check=False
                 )
-                if "CLOUD_CODE_URL=http://127.0.0.1:24180" in (env_out.stdout or ""):
+                out_s = env_out.stdout or ""
+                if "127.0.0.1:24180" in out_s or "localhost:24180" in out_s:
                     return True
         except Exception:
             pass
@@ -163,13 +173,22 @@ def get_status() -> dict[str, Any]:
             pass
 
     leaks = boot_autostart_leaks()
+    providers_on = has_enabled_byom_providers()
     synced = is_hub_synced()
     routed = is_app_routed_via_gateway()
+    hub_active = bool((routed and providers_on) or synced)
+    any_backend_up = bool(services["omniroute"]["up"] or services["freellmapi"]["up"])
+    orphan_servers_up = bool(
+        (not hub_active) and (any_backend_up or (services["gateway"]["up"] and not routed))
+    )
     return {
-        "mode": "HUB" if synced else "DEFAULT",
+        "mode": "HUB" if hub_active else "DEFAULT",
+        "providersEnabled": providers_on,
         "settingsSynced": synced,
         "runningAppRouted": routed,
-        "restartRequired": synced != routed,
+        "hotToggleReady": routed,
+        "orphanServersUp": orphan_servers_up,
+        "restartRequired": bool(hub_active and not routed),
         "services": services,
         "totalRamMb": total_ram_mb,
         "lastRefreshDays": last_refresh_days,
@@ -185,10 +204,22 @@ def start_servers(wait_seconds: int = 18) -> dict[str, Any]:
     ag_dir = agents_dir()
     started_labels: list[str] = []
 
+    expected_ports = [DEFAULT_PORTS["gateway"]]
     if sysname == "Darwin" and ag_dir.is_dir():
         uid_s = str(os.getuid())
         for plist in sorted(ag_dir.glob("*.plist")):
             label = plist.stem
+            low = label.lower()
+            if "omniroute" in low:
+                expected_ports.append(DEFAULT_PORTS["omniroute"])
+            elif "freellmapi" in low:
+                expected_ports.append(DEFAULT_PORTS["freellmapi"])
+            subprocess.run(
+                ["launchctl", "enable", f"gui/{uid_s}/{label}"],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
             r = subprocess.run(
                 ["launchctl", "bootstrap", f"gui/{uid_s}", str(plist)],
                 capture_output=True,
@@ -223,9 +254,9 @@ def start_servers(wait_seconds: int = 18) -> dict[str, Any]:
 
     deadline = time.monotonic() + wait_seconds
     while time.monotonic() < deadline:
-        if is_port_listening(DEFAULT_PORTS["gateway"]):
+        if all(is_port_listening(p) for p in expected_ports):
             break
-        time.sleep(0.5)
+        time.sleep(0.4)
 
     return {
         "started": started_labels,
@@ -249,12 +280,104 @@ def kickstart_gateway() -> bool:
     return is_port_listening(DEFAULT_PORTS["gateway"])
 
 
+def _terminate_port_listener(port: int, allowed_tokens: tuple[str, ...]) -> bool:
+    """Safely terminate the exact verified PID listening on 127.0.0.1:<port> (never pkill by name)."""
+    if not is_port_listening(port):
+        return True
+    pid, _ = _port_pid_and_ram_mb(port)
+    if not pid or pid <= 1:
+        return not is_port_listening(port)
+
+    sysname = platform.system()
+    if sysname in ("Darwin", "Linux"):
+        try:
+            ps = subprocess.run(
+                ["ps", "-p", str(pid), "-o", "command="],
+                capture_output=True,
+                text=True,
+                timeout=3,
+                check=False,
+            )
+            cmd_line = (ps.stdout or "").strip().lower()
+            if not cmd_line or not any(tok in cmd_line for tok in allowed_tokens):
+                return False
+            os.kill(pid, signal.SIGTERM)
+        except ProcessLookupError:
+            return True
+        except Exception:
+            return False
+
+        deadline = time.monotonic() + 2.5
+        while time.monotonic() < deadline:
+            if not is_port_listening(port):
+                return True
+            time.sleep(0.15)
+        try:
+            dead_pid, _ = _port_pid_and_ram_mb(port)
+            if dead_pid == pid:
+                os.kill(pid, signal.SIGKILL)
+                time.sleep(0.25)
+        except ProcessLookupError:
+            return True
+        except Exception:
+            pass
+        return not is_port_listening(port)
+
+    if sysname == "Windows":
+        try:
+            tl = subprocess.run(
+                ["tasklist", "/FI", f"PID eq {pid}", "/FO", "CSV", "/NH"],
+                capture_output=True,
+                text=True,
+                timeout=4,
+                check=False,
+            )
+            line = (tl.stdout or "").lower()
+            if any(tok in line for tok in allowed_tokens):
+                subprocess.run(["taskkill", "/PID", str(pid), "/F"], capture_output=True, timeout=4, check=False)
+                time.sleep(0.3)
+        except Exception:
+            pass
+    return not is_port_listening(port)
+
+
+def stop_router_backends() -> dict[str, bool]:
+    """Stop OmniRoute (:20128) and FreeLLMAPI (:3001) immediately, including detached --daemon PIDs."""
+    sysname = platform.system()
+    ag_dir = agents_dir()
+    if sysname == "Darwin" and ag_dir.is_dir():
+        uid_s = str(os.getuid())
+        for plist in sorted(ag_dir.glob("*.plist")):
+            if plist.stem == "io.agy.byom":
+                continue
+            subprocess.run(
+                ["launchctl", "bootout", f"gui/{uid_s}/{plist.stem}"],
+                capture_output=True,
+                check=False,
+            )
+    _terminate_port_listener(DEFAULT_PORTS["omniroute"], ("omniroute", "node"))
+    _terminate_port_listener(DEFAULT_PORTS["freellmapi"], ("freellmapi", "node"))
+    return {
+        "omnirouteStopped": not is_port_listening(DEFAULT_PORTS["omniroute"]),
+        "freellmapiStopped": not is_port_listening(DEFAULT_PORTS["freellmapi"]),
+    }
+
+
 def stop_servers(force: bool = False) -> dict[str, Any]:
-    if not force and is_app_routed_via_gateway():
+    # Always stop heavy backend routers (OmniRoute + FreeLLMAPI) immediately — never orphan them!
+    backends = stop_router_backends()
+    routed = is_app_routed_via_gateway()
+    if not force and routed:
         return {
-            "ok": False,
-            "refused": True,
-            "reason": "Running Antigravity is still routed via 127.0.0.1:24180. Quit and reopen Antigravity first.",
+            "ok": True,
+            "refused": False,
+            "gatewayKeptForLiveSession": True,
+            "backends": backends,
+            "ports": {name: is_port_listening(p) for name, p in DEFAULT_PORTS.items()},
+            "reason": (
+                "OmniRoute (:20128) and FreeLLMAPI (:3001) stopped immediately. "
+                "Gateway :24180 stays in lightweight native passthrough so your live Antigravity window needs zero restart."
+            ),
         }
 
     sysname = platform.system()
@@ -273,9 +396,13 @@ def stop_servers(force: bool = False) -> dict[str, Any]:
             cmd = [str(script)] if sysname == "Windows" else ["/bin/sh", str(script)]
             subprocess.run(cmd, capture_output=True, check=False)
 
-    time.sleep(1.0)
+    _terminate_port_listener(DEFAULT_PORTS["omniroute"], ("omniroute", "node"))
+    _terminate_port_listener(DEFAULT_PORTS["freellmapi"], ("freellmapi", "node"))
+    _terminate_port_listener(DEFAULT_PORTS["gateway"], ("agy-byom",))
     return {
-        "ok": True,
+        "ok": not any(is_port_listening(p) for p in DEFAULT_PORTS.values()),
         "refused": False,
+        "gatewayKeptForLiveSession": False,
+        "backends": backends,
         "ports": {name: is_port_listening(p) for name, p in DEFAULT_PORTS.items()},
     }

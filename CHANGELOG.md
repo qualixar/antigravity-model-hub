@@ -2,6 +2,13 @@
 
 All notable changes to Qualixar Antigravity Model Hub are recorded here. This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.3] - 2026-12-31
+
+### Fixed
+- **Guaranteed OmniRoute & FreeLLMAPI shutdown (`process.py`)**: `stop_servers()` and `stop_router_backends()` now verify loopback ports (`:20128`, `:3001`, and `:24180` when unattached) after `launchctl bootout` / stop scripts and terminate any detached daemon (such as `omniroute serve --daemon`) by its exact verified listening PID so OmniRoute never lingers in RAM when Hub is OFF.
+- **Zero-restart live `Hub Off` ↔ `Hub On` hot toggle (`cli.py`, `config.py`, `process.py`)**: When Antigravity is attached to `127.0.0.1:24180`, turning **Hub Off** immediately stops OmniRoute (`:20128`) and FreeLLMAPI (`:3001`), disables all router providers in `agy-byom` so `FetchAvailableModels` serves only native models, and keeps lightweight `:24180` passthrough alive so **Hub Off** and **Hub On** switch live without restarting Antigravity. When Antigravity is unattached, **Hub Off** stops all three servers down to `0 MB` RAM.
+- **Clear `HUB ON` / `HUB OFF` Dashboard UI & auto-refresh (`ui/dashboard.html`, `mcp_server.py`)**: Replaced ambiguous `DEFAULT` badge with explicit `HUB ON` / `HUB OFF` badges, dimmed inactive saved catalog when Hub is OFF, added an orphaned-server RAM warning banner with a one-click `Stop Servers (0 MB)` button, added 8-second visibility-gated live status auto-refresh, and added automatic disk-change hot-reloading in `mcp_server.py`.
+
 ## [1.0.2] - 2026-12-30
 
 ### Fixed

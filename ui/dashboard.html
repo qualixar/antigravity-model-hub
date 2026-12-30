@@ -44,6 +44,7 @@
   }
 
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   html, body { margin: 0; padding: 0; max-width: 100%; overflow-x: hidden; }
   body {
     font-family: var(--font);
@@ -145,8 +146,42 @@
     display: inline-block;
   }
   .mode-dot.idle {
-    background: var(--blue);
-    box-shadow: 0 0 0 3px var(--blue-soft);
+    background: var(--red);
+    box-shadow: 0 0 0 3px var(--red-soft);
+  }
+
+  .state-banner {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: var(--radius-sm);
+    margin-bottom: 12px;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  .state-banner.show { display: flex; flex-wrap: wrap; }
+  .state-banner.warn {
+    background: var(--amber-soft);
+    border: 1px solid color-mix(in srgb, var(--amber) 45%, transparent);
+    color: var(--text);
+  }
+  .state-banner.info {
+    background: var(--blue-soft);
+    border: 1px solid color-mix(in srgb, var(--blue) 35%, transparent);
+    color: var(--text);
+  }
+  .is-off {
+    opacity: 0.58;
+    filter: saturate(0.72);
+    transition: opacity 0.18s ease;
+  }
+  .is-off:hover { opacity: 0.85; }
+  button.danger {
+    background: var(--red);
+    border-color: var(--red);
+    color: #fff;
   }
 
   .actions {
@@ -296,7 +331,7 @@
   }
   .pill.pass, .pill.up, .pill.free { background: var(--green-soft); color: var(--green); }
   .pill.or, .pill.default { background: var(--blue-soft); color: var(--blue); }
-  .pill.omni, .pill.fail, .pill.down { background: var(--red-soft); color: var(--red); }
+  .pill.omni, .pill.fail, .pill.down, .pill.off { background: var(--red-soft); color: var(--red); }
   .pill.warn, .pill.local { background: var(--amber-soft); color: var(--amber); }
 
   /* Context Distribution Strip */
@@ -692,10 +727,16 @@
     <div class="actions">
       <button id="btn-on" class="primary">Hub On</button>
       <button id="btn-off">Hub Off</button>
+      <button id="btn-stop" class="danger" hidden>Stop (0 MB)</button>
       <button id="btn-sync">Sync</button>
       <button id="btn-doctor">Doctor</button>
     </div>
   </header>
+
+  <div class="state-banner" id="state-banner" role="region" aria-label="Hub runtime status">
+    <span id="state-banner-text"></span>
+    <button id="btn-banner-stop" class="danger" type="button" hidden>Stop Servers (0 MB)</button>
+  </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite">
     <span id="toast-text"></span>
@@ -715,7 +756,7 @@
 
   <section class="section" aria-labelledby="models-heading">
     <div class="section-head">
-      <h2 id="models-heading">Verified Routes <span class="count-badge" id="model-count">0</span></h2>
+      <h2 id="models-heading"><span id="models-heading-text">Verified Routes</span> <span class="count-badge" id="model-count">0</span></h2>
     </div>
     <div class="toolbar">
       <div class="search-row">
@@ -747,7 +788,7 @@
   </section>
 
   <footer>
-    <span>Qualixar · AI Reliability Engineering · <span class="mono" id="version-tag">v1.0.2</span></span>
+    <span>Qualixar · AI Reliability Engineering · <span class="mono" id="version-tag">v1.0.3</span></span>
     <button id="btn-star" class="ghost-star" type="button">★ Star on GitHub</button>
   </footer>
 </div>
@@ -760,7 +801,8 @@
   const pending = new Map();
   let activeProvider = "all";
   let visionOnly = false;
-  let state = { version: "1.0.2", status: null, doctor: null, models: [] };
+  let busy = false;
+  let state = { version: "1.0.3", status: null, doctor: null, models: [] };
 
   const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
   document.documentElement.dataset.theme = prefersDark ? "dark" : "light";
@@ -906,12 +948,44 @@
     const models = Array.isArray(state.models) ? state.models : [];
     const svcs = st.services || {};
     const isHub = st.mode === "HUB";
+    const anyPortUp = ["gateway", "omniroute", "freellmapi"].some((k) => svcs[k] && svcs[k].up);
+    const backendUp = Boolean((svcs.omniroute && svcs.omniroute.up) || (svcs.freellmapi && svcs.freellmapi.up));
+    const orphanUp = Boolean(!isHub && (st.orphanServersUp || backendUp || (svcs.gateway && svcs.gateway.up && !st.runningAppRouted)));
+    const modeLabel = isHub ? "HUB ON" : "HUB OFF";
 
-    // Header badge + version
+    // Header badge + buttons + version
     const modePill = document.getElementById("header-mode");
-    modePill.className = `pill ${isHub ? "up" : "default"}`;
-    modePill.innerHTML = `<span class="mode-dot ${isHub ? "" : "idle"}"></span>${esc(st.mode || "DEFAULT")}`;
-    document.getElementById("version-tag").textContent = "v" + (state.version || "1.0.2");
+    modePill.className = `pill ${isHub ? "up" : "off"}`;
+    modePill.innerHTML = `<span class="mode-dot ${isHub ? "" : "idle"}"></span>${esc(modeLabel)}`;
+    document.getElementById("version-tag").textContent = "v" + (state.version || "1.0.3");
+
+    const btnOn = document.getElementById("btn-on");
+    const btnOff = document.getElementById("btn-off");
+    const btnStop = document.getElementById("btn-stop");
+    btnOn.className = isHub ? "" : "primary";
+    btnOff.disabled = !isHub && !anyPortUp;
+    btnStop.hidden = !orphanUp;
+
+    // State banner
+    const banner = document.getElementById("state-banner");
+    const bannerText = document.getElementById("state-banner-text");
+    const bannerStop = document.getElementById("btn-banner-stop");
+    if (orphanUp) {
+      banner.className = "state-banner warn show";
+      bannerText.innerHTML = `<strong>Hub is OFF</strong>, but idle loopback server(s) are still holding <strong>${esc(st.totalRamMb || 0)} MB</strong> RAM.`;
+      bannerStop.hidden = false;
+    } else if (!isHub && st.runningAppRouted && svcs.gateway && svcs.gateway.up) {
+      banner.className = "state-banner info show";
+      bannerText.innerHTML = `<strong>Hub is OFF</strong> — OmniRoute &amp; FreeLLMAPI stopped. Lightweight <code>:24180</code> passthrough stays attached so <strong>Hub On</strong> works live with zero restart.`;
+      bannerStop.hidden = true;
+    } else if (isHub && st.restartRequired) {
+      banner.className = "state-banner warn show";
+      bannerText.innerHTML = `<strong>Hub routers are ON.</strong> Reopen Antigravity once to attach this window to <code>:24180</code> — after that, Hub On / Hub Off switches live without restarting.`;
+      bannerStop.hidden = true;
+    } else {
+      banner.className = "state-banner";
+      bannerStop.hidden = true;
+    }
 
     // KPI cards
     const checks = Array.isArray(doc.checks) ? doc.checks : [];
@@ -926,15 +1000,27 @@
       })
       .join("");
 
+    let modeSub = "Direct native · 0 MB";
+    if (isHub) {
+      modeSub = st.runningAppRouted ? "Live on :24180 · hot toggle" : "Reopen app once to attach";
+    } else if (orphanUp) {
+      modeSub = "Idle servers still running";
+    } else if (st.runningAppRouted) {
+      modeSub = "Native passthrough · routers off";
+    }
+
     document.getElementById("cards").innerHTML = [
-      `<div class="kpi"><div class="k">Mode</div><div class="v"><span class="pill ${isHub ? "up" : "default"}">${esc(st.mode || "DEFAULT")}</span></div><div class="s">${st.runningAppRouted ? "Routed via :24180" : "Direct native"}${st.restartRequired ? " · restart" : ""}</div></div>`,
+      `<div class="kpi"><div class="k">Mode</div><div class="v"><span class="pill ${isHub ? "up" : "off"}">${esc(modeLabel)}</span></div><div class="s">${esc(modeSub)}</div></div>`,
       `<div class="kpi"><div class="k">Loopback RAM</div><div class="v">${esc(st.totalRamMb || 0)}<span style="font-size:12px;color:var(--muted);font-weight:600">MB</span></div><div class="s">${st.bootAutostartClean === false ? "WARNING: boot launch" : "Boot autostart: 0 MB"}</div></div>`,
-      `<div class="kpi"><div class="k">Local Ports</div><div class="port-row">${portChips}</div><div class="s">127.0.0.1 loopback</div></div>`,
+      `<div class="kpi"><div class="k">Local Ports</div><div class="port-row">${portChips}</div><div class="s">${anyPortUp ? "127.0.0.1 loopback" : "All ports stopped"}</div></div>`,
       `<div class="kpi"><div class="k">Doctor</div><div class="v"><span class="pill ${esc(docCls)}">${esc(passCount)}/${esc(checks.length)} ${esc(docOverall)}</span></div><div class="s">Tested: ${st.lastRefreshDays == null ? "never" : esc(st.lastRefreshDays) + "d ago"}</div></div>`,
     ].join("");
 
     renderDistribution(models);
     renderProviderChips(models);
+    document.getElementById("dist-card").classList.toggle("is-off", !isHub);
+    document.getElementById("models-heading-text").textContent = isHub ? "Verified Routes" : "Saved Catalog (Inactive · Hub OFF)";
+    document.getElementById("model-rows").classList.toggle("is-off", !isHub);
 
     // Filter + sort models
     const q = (document.getElementById("filter").value || "").toLowerCase().trim();
@@ -1020,6 +1106,7 @@
   }
 
   window.__MODEL_HUB_PREVIEW__ = (snap, theme) => {
+    window.__MODEL_HUB_STATIC_PREVIEW__ = true;
     if (theme) document.documentElement.dataset.theme = theme;
     applyResult(snap);
   };
@@ -1079,22 +1166,58 @@
     document.getElementById("doctor-details").open = true;
     showToast(`Doctor complete: ${state.doctor ? state.doctor.overall : "done"}`);
   });
+  async function doStopAll() {
+    busy = true;
+    try {
+      showToast("Stopping all loopback routers (reclaiming RAM)…");
+      const r = await callServer("hub_mode", { action: "stop" });
+      showToast((r && r.reason) || "All loopback servers stopped (0 MB RAM).");
+      await reloadAll();
+    } finally {
+      busy = false;
+    }
+  }
+
   document.getElementById("btn-on").addEventListener("click", async () => {
-    showToast("Turning Hub ON…");
-    const r = await callServer("hub_mode", { action: "on", skip_refresh: true });
-    showToast((r && r.message) || (r && r.error) || "Done");
-    await reloadAll();
+    busy = true;
+    try {
+      showToast("Turning Hub ON…");
+      const r = await callServer("hub_mode", { action: "on", skip_refresh: true });
+      showToast((r && r.message) || (r && r.error) || "Done");
+      await reloadAll();
+    } finally {
+      busy = false;
+    }
   });
   document.getElementById("btn-off").addEventListener("click", async () => {
-    showToast("Turning Hub OFF…");
-    const r = await callServer("hub_mode", { action: "off" });
-    showToast((r && r.message) || (r && r.error) || "Done");
-    await reloadAll();
+    busy = true;
+    try {
+      showToast("Turning Hub OFF & stopping routers…");
+      const r = await callServer("hub_mode", { action: "off" });
+      showToast((r && r.message) || (r && r.error) || "Done");
+      await reloadAll();
+    } finally {
+      busy = false;
+    }
+  });
+  document.getElementById("btn-stop").addEventListener("click", doStopAll);
+  document.getElementById("btn-banner-stop").addEventListener("click", doStopAll);
+
+  // Live auto-refresh every 8s when visible so CLI/chat "hub on" / "hub off" reflects immediately
+  setInterval(() => {
+    if (!document.hidden && !busy && !window.__MODEL_HUB_STATIC_PREVIEW__) {
+      reloadAll().catch(() => {});
+    }
+  }, 8000);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && !busy && !window.__MODEL_HUB_STATIC_PREVIEW__) {
+      reloadAll().catch(() => {});
+    }
   });
 
   sendRpc("ui/initialize", {
     protocolVersion: "2026-01-26",
-    appInfo: { name: "Qualixar Model Hub", version: "1.0.2" },
+    appInfo: { name: "Qualixar Model Hub", version: "1.0.3" },
     appCapabilities: {}
   }).then((init) => {
     if (init && init.hostContext) applyHostContext(init.hostContext);

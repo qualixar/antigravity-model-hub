@@ -12,6 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
+from agy_hub.config import is_hub_synced, set_byom_providers_enabled  # noqa: E402
 from agy_hub.doctor import parse_semver, run_doctor  # noqa: E402
 from agy_hub.mcp_server import APP_MIME, APP_URI, handle_rpc  # noqa: E402
 
@@ -67,6 +68,36 @@ class DoctorAndMcpTests(unittest.TestCase):
             self.assertEqual(mm_ok["status"], "PASS")
             self.assertIn("1 vision-enabled", mm_ok["detail"])
 
+    def test_hot_toggle_provider_enable_disable_roundtrip(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            cfg = Path(td) / "config.json"
+            state = Path(td) / "enabled_providers.json"
+            settings = Path(td) / "settings.json"
+            settings.write_text(json.dumps({"customModelsConfig": {"customModels": {"OR · free": {"label": "OR · free"}}}}))
+            cfg.write_text(json.dumps({
+                "providers": [
+                    {"id": "openrouter", "enabled": True, "models": [{"id": "openrouter/free", "inputs": ["text", "image"]}]},
+                    {"id": "ollama", "enabled": False, "models": [{"id": "llava", "inputs": ["text", "image"]}]},
+                ]
+            }))
+            self.assertTrue(is_hub_synced(settings_path=settings, cfg_path=cfg))
+
+            disabled = set_byom_providers_enabled(False, cfg_path=cfg, state_path=state)
+            self.assertEqual(disabled, ["openrouter"])
+            self.assertFalse(is_hub_synced(settings_path=settings, cfg_path=cfg))
+
+            # Doctor still reports PASS (not false WARN) while Hub is hot-disabled
+            doc_off = run_doctor(byom_version_str="agy-byom v1.6.0", cfg_path=cfg)
+            mm_off = next(c for c in doc_off["checks"] if c["id"] == "multimodal_vision_config")
+            self.assertEqual(mm_off["status"], "PASS")
+            self.assertIn("Hub currently OFF", mm_off["detail"])
+
+            restored = set_byom_providers_enabled(True, cfg_path=cfg, state_path=state)
+            self.assertEqual(restored, ["openrouter"])
+            self.assertTrue(is_hub_synced(settings_path=settings, cfg_path=cfg))
+            data = json.loads(cfg.read_text())
+            self.assertFalse(data["providers"][1]["enabled"])
+
     def test_mcp_rpc_initialize_tools_and_dashboard_resource(self) -> None:
         init = handle_rpc({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2024-11-05"}})
         self.assertEqual(init["result"]["serverInfo"]["name"], "antigravity-model-hub")
@@ -84,6 +115,8 @@ class DoctorAndMcpTests(unittest.TestCase):
         read_res = handle_rpc({"jsonrpc": "2.0", "id": 4, "method": "resources/read", "params": {"uri": APP_URI}})["result"]["contents"][0]
         self.assertIn("Qualixar Model Hub", read_res["text"])
         self.assertIn("Star on GitHub", read_res["text"])
+        self.assertIn("HUB OFF", read_res["text"])
+        self.assertIn("Stop Servers (0 MB)", read_res["text"])
 
         dash_call = handle_rpc({"jsonrpc": "2.0", "id": 5, "method": "tools/call", "params": {"name": "hub_dashboard", "arguments": {}}})["result"]
         self.assertIn("structuredContent", dash_call)
