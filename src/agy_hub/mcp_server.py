@@ -76,8 +76,18 @@ def list_tools() -> list[dict[str, Any]]:
         {
             "name": "hub_doctor",
             "title": "Run Hub Doctor",
-            "description": "Run read-only security & reliability checks: agy-byom >= 1.6.0 (32 MiB truncation fix), loopback binding, OmniRoute HTTP 401 lock, 0600 permissions, zero boot autostart, and context-window cache.",
-            "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+            "description": "Run read-only security & reliability checks: agy-byom >= 1.6.0 (32 MiB truncation fix), loopback binding, OmniRoute HTTP 401 lock, 0600 permissions, zero boot autostart, context-window cache, multimodal vision configuration, and optional live PNG vision probe.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "probe_vision": {
+                        "type": "boolean",
+                        "default": False,
+                        "description": "When true, sends a real 64x64 red PNG through 127.0.0.1:24180 to verify the vision model actually sees image pixels.",
+                    }
+                },
+                "additionalProperties": False,
+            },
             "_meta": {"ui": {"visibility": ["model", "app"]}},
         },
         {
@@ -161,7 +171,7 @@ def call_tool(name: str, arguments: dict[str, Any] | None = None) -> dict[str, A
         return {"content": [{"type": "text", "text": json.dumps(payload, indent=2)}], "structuredContent": payload}
 
     if name == "hub_doctor":
-        res = run_doctor()
+        res = run_doctor(probe_vision_live=bool(args.get("probe_vision", False)))
         return {"content": [{"type": "text", "text": json.dumps(res, indent=2)}], "structuredContent": res}
 
     if name == "hub_mode":

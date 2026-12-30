@@ -2,6 +2,16 @@
 
 All notable changes to Qualixar Antigravity Model Hub are recorded here. This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.2] - 2026-12-30
+
+### Fixed
+- **Multimodal vision & audio discovery (`discovery.py`, `config.py`)**: Extracted real per-model input modalities (`text`, `image`, `audio`, `video`) from OpenRouter (`architecture.input_modalities`), OmniRoute (`input_modalities` + OpenRouter cross-reference), FreeLLMAPI (`supports_vision`), and optional local Ollama (`/api/show` `capabilities`) instead of cloning text-only `inputs: ["text"]`. Vision-capable models such as `OR · nemotron 3.5 super vl`, `Omni · nemotron 3.5 super vl`, `Omni · gemma 4 31b it`, `OR · particle 1`, and `Free · qwen3.8 27b` now receive attached images cleanly instead of being stripped by the gateway.
+- **Automatic `routing.multimodalModel` configuration**: `agy-hub refresh` now sets `routing.multimodalModel` to the best enabled vision route (e.g. `openrouter/nvidia/nemotron-3.5-super-vl:free`) when empty or stale so `multimodalAutoRoute` actually works for text-only models too.
+
+### Added
+- **Vision health check & live PNG probe (`doctor.py`, `cli.py`, `mcp_server.py`)**: `hub_doctor` now checks `multimodal_vision_config` (fails closed if any VL/vision/omni model is missing `"image"` in `inputs`) and supports `agy-hub doctor --vision` / `hub_doctor(probe_vision=true)` to send a real 64×64 red PNG through `127.0.0.1:24180` and verify pixel comprehension.
+- **Dashboard capability badges (`ui/dashboard.html`)**: Added `Vision` / `Audio` tags on model cards and an interactive `Vision (N)` filter chip.
+
 ## [1.0.1] - 2026-12-30
 
 ### Changed

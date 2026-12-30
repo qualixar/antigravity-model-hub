@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -26,6 +28,44 @@ class DoctorAndMcpTests(unittest.TestCase):
         new = run_doctor(byom_version_str="agy-byom v1.6.0")
         ver_ok = next(c for c in new["checks"] if c["id"] == "agy_byom_version")
         self.assertEqual(ver_ok["status"], "PASS")
+
+    def test_doctor_flags_misconfigured_vl_model_and_passes_when_fixed(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            cfg = Path(td) / "config.json"
+            cfg.write_text(json.dumps({
+                "routing": {"multimodalAutoRoute": True, "multimodalModel": ""},
+                "providers": [{
+                    "id": "openrouter",
+                    "enabled": True,
+                    "models": [{"id": "nvidia/nemotron-3.5-super-vl:free", "inputs": ["text"], "contextWindow": 1000000}],
+                }],
+            }))
+            try:
+                os.chmod(cfg, 0o600)
+            except OSError:
+                pass
+            bad = run_doctor(byom_version_str="agy-byom v1.6.0", cfg_path=cfg)
+            mm_bad = next(c for c in bad["checks"] if c["id"] == "multimodal_vision_config")
+            self.assertEqual(mm_bad["status"], "FAIL")
+            self.assertIn("nemotron-3.5-super-vl", mm_bad["detail"])
+
+            cfg.write_text(json.dumps({
+                "routing": {"multimodalAutoRoute": True, "multimodalModel": "openrouter/nvidia/nemotron-3.5-super-vl:free"},
+                "providers": [{
+                    "id": "openrouter",
+                    "enabled": True,
+                    "models": [{"id": "nvidia/nemotron-3.5-super-vl:free", "inputs": ["text", "image", "video"], "contextWindow": 1000000}],
+                }],
+            }))
+            good = run_doctor(
+                byom_version_str="agy-byom v1.6.0",
+                cfg_path=cfg,
+                probe_vision_live=True,
+                vision_prober=lambda mid: {"ok": True, "model": mid, "reply": "Red", "latencyMs": 850},
+            )
+            mm_ok = next(c for c in good["checks"] if c["id"] == "multimodal_vision_config")
+            self.assertEqual(mm_ok["status"], "PASS")
+            self.assertIn("1 vision-enabled", mm_ok["detail"])
 
     def test_mcp_rpc_initialize_tools_and_dashboard_resource(self) -> None:
         init = handle_rpc({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2024-11-05"}})

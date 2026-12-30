@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import platform
 import re
@@ -15,6 +16,7 @@ from typing import Any
 
 from . import MIN_AGY_BYOM_VERSION
 from .config import DEFAULT_PORTS, byom_config_path, windows_cache_path
+from .discovery import VISION_NAME_RE, probe_vision, select_multimodal_model
 from .process import boot_autostart_leaks, get_status, is_port_listening
 
 _SEMVER_RE = re.compile(r"v?(\d+)\.(\d+)\.(\d+)")
@@ -70,10 +72,79 @@ def _check_omniroute_401() -> tuple[str, str]:
         return "WARN", f"Could not probe OmniRoute :20128 ({type(exc).__name__})"
 
 
+def _check_multimodal_config(cfg: Path) -> tuple[str, str, str | None]:
+    """Verify vision-capable models declare 'image' in inputs and routing.multimodalModel is valid."""
+    if not cfg.is_file():
+        return "SKIP", "agy-byom config not present", None
+    try:
+        data = json.loads(cfg.read_text(encoding="utf-8"))
+    except Exception as exc:
+        return "WARN", f"Could not parse agy-byom config ({type(exc).__name__})", None
+
+    vision_models: list[str] = []
+    audio_models: list[str] = []
+    misconfigured: list[str] = []
+    valid_refs: set[str] = set()
+    for prov in data.get("providers", []):
+        if not isinstance(prov, dict) or prov.get("enabled") is False:
+            continue
+        pid = str(prov.get("id") or "")
+        for m in prov.get("models", []):
+            if not isinstance(m, dict) or m.get("enabled") is False:
+                continue
+            mid = str(m.get("id") or "").strip()
+            inputs = [str(x).lower() for x in (m.get("inputs") or ["text"]) if isinstance(x, str)]
+            has_img = "image" in inputs
+            has_aud = "audio" in inputs
+            if has_img:
+                vision_models.append(f"{pid}/{mid}")
+                valid_refs.add(f"{pid}/{mid}")
+                valid_refs.add(mid)
+                if m.get("alias"):
+                    valid_refs.add(str(m["alias"]))
+            elif VISION_NAME_RE.search(mid):
+                misconfigured.append(mid)
+            if has_aud:
+                audio_models.append(f"{pid}/{mid}")
+
+    routing = data.get("routing") if isinstance(data.get("routing"), dict) else {}
+    mm_auto = bool(routing.get("multimodalAutoRoute"))
+    mm_model = str(routing.get("multimodalModel") or "").strip()
+    probe_target: str | None = None
+    if mm_model and mm_model in valid_refs:
+        # Strip leading provider prefix if it matches an enabled provider id
+        probe_target = mm_model.split("/", 1)[1] if "/" in mm_model and mm_model.split("/", 1)[0] in ("openrouter", "omniroute", "freellmapi", "ollama") else mm_model
+    elif vision_models:
+        best = select_multimodal_model(data) or vision_models[0]
+        probe_target = best.split("/", 1)[1] if "/" in best else best
+
+    if misconfigured:
+        sample = ", ".join(misconfigured[:3])
+        extra = f" (+{len(misconfigured) - 3} more)" if len(misconfigured) > 3 else ""
+        return (
+            "FAIL",
+            f"Vision-capable models missing 'image' in inputs ({sample}{extra}) — gateway will strip images. Run `agy-hub refresh --windows-only`.",
+            probe_target,
+        )
+    if mm_auto and not (mm_model and mm_model in valid_refs):
+        return (
+            "WARN",
+            f"{len(vision_models)} vision-enabled routes found, but routing.multimodalModel is empty or non-vision. Run `agy-hub refresh --windows-only`.",
+            probe_target,
+        )
+    if not vision_models:
+        return "WARN", "Zero enabled models declare 'image' input modality.", None
+    aud_note = f", {len(audio_models)} audio" if audio_models else ""
+    mm_note = f"; fallback={mm_model}" if mm_model else ""
+    return "PASS", f"{len(vision_models)} vision-enabled routes{aud_note}{mm_note}", probe_target
+
+
 def run_doctor(
     *,
     byom_version_str: str | None = None,
     cfg_path: Path | None = None,
+    probe_vision_live: bool = False,
+    vision_prober=probe_vision,
 ) -> dict[str, Any]:
     """Run read-only security, version, loopback, permission, and cache checks (never prints secrets)."""
     checks: list[dict[str, str]] = []
@@ -151,6 +222,40 @@ def run_doctor(
             "status": "WARN",
             "detail": "model_windows.json missing; run `agy-hub refresh --windows-only` to populate real model windows.",
         })
+
+    # 6. Multimodal vision modality & fallback configuration
+    mm_status, mm_msg, probe_target = _check_multimodal_config(cfg)
+    checks.append({"id": "multimodal_vision_config", "status": mm_status, "detail": mm_msg})
+
+    # 7. Optional live PNG vision probe through loopback gateway
+    if probe_vision_live:
+        if not is_port_listening(DEFAULT_PORTS["gateway"]):
+            checks.append({
+                "id": "vision_live_probe",
+                "status": "SKIP",
+                "detail": "Gateway 127.0.0.1:24180 is stopped; start Hub mode before running --vision probe.",
+            })
+        elif not probe_target:
+            checks.append({
+                "id": "vision_live_probe",
+                "status": "FAIL",
+                "detail": "No vision-enabled model configured to probe.",
+            })
+        else:
+            pr = vision_prober(probe_target)
+            if pr.get("ok"):
+                checks.append({
+                    "id": "vision_live_probe",
+                    "status": "PASS",
+                    "detail": f"{probe_target} saw 64x64 red PNG ({pr.get('latencyMs')} ms; reply: {pr.get('reply', '')[:40]!r})",
+                })
+            else:
+                reason = "gateway stripped inline image" if pr.get("stripped") else (pr.get("error") or pr.get("reply") or f"HTTP {pr.get('statusCode')}")
+                checks.append({
+                    "id": "vision_live_probe",
+                    "status": "FAIL",
+                    "detail": f"{probe_target} failed live PNG probe: {str(reason)[:160]}",
+                })
 
     overall = "PASS"
     if any(c["status"] == "FAIL" for c in checks):

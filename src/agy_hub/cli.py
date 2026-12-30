@@ -109,6 +109,8 @@ def main(argv: list[str] | None = None) -> int:
         sp.add_argument("--json", action="store_true", dest="as_json")
         if name == "on":
             sp.add_argument("--skip-refresh", action="store_true")
+        if name == "doctor":
+            sp.add_argument("--vision", action="store_true", help="Also run a live PNG vision probe against the gateway")
 
     sp_ref = sub.add_parser("refresh")
     sp_ref.add_argument("--windows-only", action="store_true")
@@ -145,7 +147,7 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(res, indent=2))
         return 0 if res.get("ok") else 1
     if cmd == "doctor":
-        res = run_doctor()
+        res = run_doctor(probe_vision_live=bool(getattr(args, "vision", False)))
         if as_json:
             print(json.dumps(res, indent=2))
         else:
@@ -159,7 +161,8 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps({"models": rows}, indent=2))
         else:
             for r in rows:
-                print(f"  {r['name']:<44} ctx={r['contextWindow']:>9,}  ({r['provider']})")
+                mods = ",".join(r.get("inputs") or ["text"])
+                print(f"  {r['name']:<44} ctx={r['contextWindow']:>9,}  [{mods}] ({r['provider']})")
         return 0
     return 2
 

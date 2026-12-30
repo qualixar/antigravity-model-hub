@@ -111,19 +111,19 @@ The plugin ships a built-in **Antigravity MCP App** (`ui://model-hub/dashboard.h
 <table>
   <tr>
     <td align="center" width="50%" valign="top">
-      <img src="assets/screenshots/sidecar-dashboard-dark.webp" width="100%" alt="Qualixar Model Hub dashboard in Dark Theme showing mode, loopback RAM, ports, proportional context bars, provider filters, and 6/6 PASS Doctor checks">
+      <img src="assets/screenshots/sidecar-dashboard-dark.webp" width="100%" alt="Qualixar Model Hub dashboard in Dark Theme showing mode, loopback RAM, ports, proportional context bars, Vision and Audio capability badges, provider filters, and 7/7 PASS Doctor checks">
       <br><b>Dark Theme</b><br>
-      <sub>Container-query cards, proportional context bars (105k–1M), and live 6/6 PASS Doctor checks.</sub>
+      <sub>Container-query cards, proportional context bars (105k–1M), <code>Vision</code>/<code>Audio</code> badges, and live 7/7 PASS Doctor checks.</sub>
     </td>
     <td align="center" width="50%" valign="top">
-      <img src="assets/screenshots/sidecar-dashboard-light.webp" width="100%" alt="Qualixar Model Hub dashboard in Light Theme showing mode, loopback RAM, ports, proportional context bars, provider filters, and 6/6 PASS Doctor checks">
+      <img src="assets/screenshots/sidecar-dashboard-light.webp" width="100%" alt="Qualixar Model Hub dashboard in Light Theme showing mode, loopback RAM, ports, proportional context bars, Vision and Audio capability badges, provider filters, and 7/7 PASS Doctor checks">
       <br><b>Light Theme</b><br>
       <sub>Matches Antigravity's light host theme automatically via <code>styles.variables</code>.</sub>
     </td>
   </tr>
 </table>
 
-<sub>Re-captured from the <code>v1.0.1</code> UI showing 6 representative routes across <code>OR ·</code>, <code>Omni ·</code>, and <code>Free ·</code>; your live dashboard shows all passing routes from your local catalog.</sub>
+<sub>Captured from the <code>v1.0.2</code> UI showing representative routes across <code>OR ·</code>, <code>Omni ·</code>, and <code>Free ·</code> with real modality badges; your live dashboard displays every passing route in your local catalog.</sub>
 
 ---
 
@@ -246,8 +246,8 @@ Every route earns its slot in the picker by passing a live tool-call handshake (
 1. **On-Demand Mode Switching (`hub on` / `hub off` / `hub stop`):** Automatic `settings.json` backup before every change; refuses `stop` while a live Antigravity session is still routed through `:24180`.
 2. **MCP Server + Live Side-Pane Dashboard (`antigravity-model-hub`):** Six zero-dependency stdio MCP tools (`hub_dashboard`, `hub_status`, `hub_models`, `hub_doctor`, `hub_mode`, `hub_refresh`) so Antigravity can check status, sync windows, and open the visual dashboard without shell friction.
 3. **Dynamic Per-Model Context Hook (`hooks.json`):** Strictly advisory `PreInvocation` hook reading secret-free `model_windows.json`. Understands Gemini (`512k`/`1M`), Claude 5.5 (`512k`/`1M`) vs legacy Claude (`200k`), and every router model (`105k`–`1.05M`), and alerts **`🚨 OVER MODEL WINDOW`** if you switch a large chat onto a smaller-window free model. Silent under `50%` fill and yields automatically if you already run a personal global context hook.
-4. **Security &amp; Reliability Doctor (`agy-hub doctor`):** Flags `agy-byom < v1.6.0` (the 32 MiB JSON truncation HTTP 400 bug), checks `127.0.0.1` binding, OmniRoute `HTTP 401` lock, `0600` secret file permissions, and zero boot-autostart cleanliness.
-5. **3-Day Auto-Refresh + Fast `--windows-only` Sync:** Re-tests free models automatically after 3 days on `hub on`, or updates real `contextWindow`/`maxOutput` in ~2 seconds without re-probing.
+4. **Security, Vision &amp; Reliability Doctor (`agy-hub doctor`):** Flags `agy-byom < v1.6.0` (the 32 MiB JSON truncation HTTP 400 bug), verifies vision-capable models declare `"image"` in `inputs` with a valid `routing.multimodalModel` fallback, checks `127.0.0.1` binding, OmniRoute `HTTP 401` lock, `0600` secret file permissions, and zero boot-autostart cleanliness. Run `agy-hub doctor --vision` to send a real 64×64 red PNG through `127.0.0.1:24180` and verify pixel comprehension live.
+5. **Real Context Windows, Vision/Audio Modalities &amp; 3-Day Auto-Refresh:** Extracts real `contextWindow`, `maxOutput`, and input modalities (`text`, `image`, `audio`) from OpenRouter, OmniRoute, FreeLLMAPI, and optional local Ollama (`/api/show`), re-tests free models automatically after 3 days on `hub on`, or syncs metadata in ~2 seconds via `--windows-only`.
 6. **1-Command Clean Rollback:** `agy-hub off` strips every injected model entry cleanly; backups stay under `~/.local/share/agy-hub/backups/`.
 
 ---
@@ -279,8 +279,9 @@ git clone https://github.com/qualixar/antigravity-model-hub.git `
 
 ```bash
 agy-hub status                    # Mode, loopback ports, RAM per process, boot-autostart check
-agy-hub doctor                    # Full security & agy-byom >= v1.6.0 health check
-agy-hub models                    # Verified models with real context windows (zero secrets)
+agy-hub doctor                    # Full security, vision-config & agy-byom >= v1.6.0 check
+agy-hub doctor --vision           # Also send a live PNG through :24180 to verify vision end-to-end
+agy-hub models                    # Verified models with real context windows & modalities (zero secrets)
 agy-hub on                        # Start loopback routers, refresh if >3d old, sync passing models
 agy-hub refresh --windows-only    # Sync real contextWindow/maxOutput from routers (~2s)
 agy-hub refresh                   # Full live tool-call discovery & filtering
@@ -299,6 +300,7 @@ Add `--json` to any command for scriptable JSON output.
 - **One restart per mode change:** Antigravity reads its model endpoint once at launch, so switching between Default mode and Hub mode always takes one app restart.
 - **Free-tier rate limits (`HTTP 429`):** Upstream free models enforce per-minute and daily caps. Treat Model Hub as a reliable backup lane when native quota runs low, not a drop-in replacement for paid SLAs.
 - **Requires `agy-byom >= v1.6.0`:** Earlier versions (`<= v1.5.13`) truncated native passthrough bodies at `32 MiB`, triggering `HTTP 400 Invalid JSON payload received. Closing quote expected in string` on large chats. `agy-hub doctor` flags this automatically.
+- **Vision, audio &amp; inline video scope:** Images (`image/*`) and audio (`audio/*`) forward cleanly to multimodal OpenRouter, OmniRoute, FreeLLMAPI, and Ollama routes once `inputs` is synced. Inline `video/*` over OpenAI-compatible routers is not yet translated by `agy-byom v1.6.0` (use native Google Gemini models for inline video until upstream `agy-byom` adds `video_url` translation).
 
 ---
 

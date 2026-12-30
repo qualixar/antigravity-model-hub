@@ -160,6 +160,12 @@ def read_models_redacted(cfg_path: Path | None = None) -> list[dict[str, Any]]:
                 continue
             if m.get("enabled") is False:
                 continue
+            raw_inputs = m.get("inputs")
+            inputs = (
+                [str(x).lower() for x in raw_inputs if isinstance(x, str) and x.strip()]
+                if isinstance(raw_inputs, list) and raw_inputs
+                else ["text"]
+            )
             rows.append({
                 "provider": pid,
                 "id": str(m.get("id") or ""),
@@ -167,6 +173,7 @@ def read_models_redacted(cfg_path: Path | None = None) -> list[dict[str, Any]]:
                 "alias": str(m.get("alias") or ""),
                 "contextWindow": int(m.get("contextWindow") or DEFAULT_CTX),
                 "maxOutput": m.get("maxOutput"),
+                "inputs": inputs,
             })
     return rows
 

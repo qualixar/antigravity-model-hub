@@ -512,10 +512,41 @@
   .m-sub {
     display: flex;
     justify-content: space-between;
+    align-items: center;
     font-family: var(--mono);
     font-size: 10px;
     color: var(--muted);
-    gap: 8px;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .cap-tags {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .cap-tag {
+    font-family: var(--font);
+    font-size: 9.5px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 999px;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+  }
+  .cap-tag.vision {
+    background: var(--blue-soft);
+    color: var(--blue);
+    border: 1px solid color-mix(in srgb, var(--blue) 28%, transparent);
+  }
+  .cap-tag.audio {
+    background: var(--amber-soft);
+    color: var(--amber);
+    border: 1px solid color-mix(in srgb, var(--amber) 35%, transparent);
+  }
+  .chip.cap-chip[aria-pressed="true"] {
+    background: var(--blue);
+    color: #fff;
+    border-color: var(--blue);
   }
 
   .empty {
@@ -716,7 +747,7 @@
   </section>
 
   <footer>
-    <span>Qualixar · AI Reliability Engineering · <span class="mono" id="version-tag">v1.0.1</span></span>
+    <span>Qualixar · AI Reliability Engineering · <span class="mono" id="version-tag">v1.0.2</span></span>
     <button id="btn-star" class="ghost-star" type="button">★ Star on GitHub</button>
   </footer>
 </div>
@@ -728,7 +759,8 @@
   let nextId = 1;
   const pending = new Map();
   let activeProvider = "all";
-  let state = { version: "1.0.1", status: null, doctor: null, models: [] };
+  let visionOnly = false;
+  let state = { version: "1.0.2", status: null, doctor: null, models: [] };
 
   const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
   document.documentElement.dataset.theme = prefersDark ? "dark" : "light";
@@ -823,9 +855,17 @@
     ].join("");
   }
 
+  function hasModality(m, kind) {
+    return Array.isArray(m.inputs) && m.inputs.includes(kind);
+  }
+
   function renderProviderChips(models) {
     const counts = { all: models.length, or: 0, omni: 0, free: 0, local: 0 };
-    for (const m of models) counts[providerKey(m.provider)]++;
+    let visionCount = 0;
+    for (const m of models) {
+      counts[providerKey(m.provider)]++;
+      if (hasModality(m, "image")) visionCount++;
+    }
     const defs = [
       ["all", `All (${counts.all})`],
       ["or", `OR · (${counts.or})`],
@@ -835,17 +875,29 @@
     if (counts.local > 0) defs.push(["local", `Local (${counts.local})`]);
 
     if (activeProvider !== "all" && !counts[activeProvider]) activeProvider = "all";
+    if (visionOnly && !visionCount) visionOnly = false;
     const el = document.getElementById("provider-chips");
-    el.innerHTML = defs
+    const provHtml = defs
       .filter(([k]) => k === "all" || counts[k] > 0)
       .map(([k, label]) => `<button type="button" class="chip" data-prov="${k}" aria-pressed="${activeProvider === k}">${esc(label)}</button>`)
       .join("");
-    el.querySelectorAll("button.chip").forEach((btn) => {
+    const visHtml = visionCount > 0
+      ? `<button type="button" class="chip cap-chip" data-cap="vision" aria-pressed="${visionOnly}">${esc(`Vision (${visionCount})`)}</button>`
+      : "";
+    el.innerHTML = provHtml + visHtml;
+    el.querySelectorAll("button.chip[data-prov]").forEach((btn) => {
       btn.addEventListener("click", () => {
         activeProvider = btn.dataset.prov || "all";
         render();
       });
     });
+    const vBtn = el.querySelector('button.chip[data-cap="vision"]');
+    if (vBtn) {
+      vBtn.addEventListener("click", () => {
+        visionOnly = !visionOnly;
+        render();
+      });
+    }
   }
 
   function render() {
@@ -859,7 +911,7 @@
     const modePill = document.getElementById("header-mode");
     modePill.className = `pill ${isHub ? "up" : "default"}`;
     modePill.innerHTML = `<span class="mode-dot ${isHub ? "" : "idle"}"></span>${esc(st.mode || "DEFAULT")}`;
-    document.getElementById("version-tag").textContent = "v" + (state.version || "1.0.1");
+    document.getElementById("version-tag").textContent = "v" + (state.version || "1.0.2");
 
     // KPI cards
     const checks = Array.isArray(doc.checks) ? doc.checks : [];
@@ -890,8 +942,10 @@
     const filtered = models
       .filter((m) => {
         if (activeProvider !== "all" && providerKey(m.provider) !== activeProvider) return false;
+        if (visionOnly && !hasModality(m, "image")) return false;
         if (!q) return true;
-        return `${m.name} ${m.provider} ${m.id} ${fmtWin(m.contextWindow)}`.toLowerCase().includes(q);
+        const caps = Array.isArray(m.inputs) ? m.inputs.join(" ") : "";
+        return `${m.name} ${m.provider} ${m.id} ${fmtWin(m.contextWindow)} ${caps} ${hasModality(m, "image") ? "vision" : ""}`.toLowerCase().includes(q);
       })
       .sort((a, b) => {
         if (sortBy === "out-desc") return (b.maxOutput || 0) - (a.maxOutput || 0) || (b.contextWindow || 0) - (a.contextWindow || 0);
@@ -910,6 +964,15 @@
           const ctx = Number(m.contextWindow || 0);
           const pct = Math.min(100, Math.max(4, Math.round((ctx / MAX_SCALE) * 100)));
           const outText = m.maxOutput ? `out ${fmtWin(m.maxOutput)}` : "out —";
+          const capBadges = [];
+          if (hasModality(m, "image")) capBadges.push('<span class="cap-tag vision" title="Supports image inputs">Vision</span>');
+          if (hasModality(m, "audio")) capBadges.push('<span class="cap-tag audio" title="Supports audio inputs">Audio</span>');
+          const rightSub = capBadges.length
+            ? `<span class="cap-tags">${capBadges.join("")}</span>`
+            : `<span>${esc(outText)}</span>`;
+          const leftSub = capBadges.length
+            ? `${esc(ctx.toLocaleString())} tok · ${esc(outText)}`
+            : `${esc(ctx.toLocaleString())} tok ctx`;
           return `
             <article class="model-card">
               <div class="m-head">
@@ -924,8 +987,8 @@
                 <div class="m-meta"><strong>${esc(fmtWin(ctx))}</strong></div>
               </div>
               <div class="m-sub">
-                <span>${esc(ctx.toLocaleString())} tok ctx</span>
-                <span>${esc(outText)}</span>
+                <span>${leftSub}</span>
+                ${rightSub}
               </div>
             </article>`;
         })
@@ -1001,9 +1064,13 @@
   });
   document.getElementById("btn-star").addEventListener("click", openStar);
   document.getElementById("btn-sync").addEventListener("click", async () => {
-    showToast("Syncing advertised context windows from routers…");
+    showToast("Syncing context windows & vision modalities from routers…");
     const r = await callServer("hub_refresh", { windows_only: true });
-    showToast(r && r.ok ? `Synced context windows for ${r.updated} models.` : (r && r.error) || "Sync failed");
+    showToast(
+      r && r.ok
+        ? `Synced ${r.updated} windows · ${r.visionModels ?? 0} vision routes active.`
+        : (r && r.error) || "Sync failed"
+    );
     await reloadAll();
   });
   document.getElementById("btn-doctor").addEventListener("click", async () => {
@@ -1027,7 +1094,7 @@
 
   sendRpc("ui/initialize", {
     protocolVersion: "2026-01-26",
-    appInfo: { name: "Qualixar Model Hub", version: "1.0.1" },
+    appInfo: { name: "Qualixar Model Hub", version: "1.0.2" },
     appCapabilities: {}
   }).then((init) => {
     if (init && init.hostContext) applyHostContext(init.hostContext);
