@@ -137,6 +137,10 @@
     text-overflow: ellipsis;
   }
 
+  @keyframes pulse-live {
+    0%, 100% { box-shadow: 0 0 0 3px var(--green-soft); }
+    50% { box-shadow: 0 0 0 6px rgba(52, 168, 83, 0.06); }
+  }
   .mode-dot {
     width: 7px;
     height: 7px;
@@ -144,10 +148,26 @@
     background: var(--green);
     box-shadow: 0 0 0 3px var(--green-soft);
     display: inline-block;
+    animation: pulse-live 2s infinite;
   }
   .mode-dot.idle {
     background: var(--red);
     box-shadow: 0 0 0 3px var(--red-soft);
+    animation: none;
+  }
+  button.active-on {
+    background: var(--green);
+    border-color: var(--green);
+    color: #fff;
+  }
+  button.active-off {
+    background: var(--red-soft);
+    border-color: color-mix(in srgb, var(--red) 45%, transparent);
+    color: var(--red);
+  }
+  button.turn-off-ready {
+    border-color: color-mix(in srgb, var(--red) 50%, var(--border));
+    color: var(--red);
   }
 
   .state-banner {
@@ -951,19 +971,30 @@
     const anyPortUp = ["gateway", "omniroute", "freellmapi"].some((k) => svcs[k] && svcs[k].up);
     const backendUp = Boolean((svcs.omniroute && svcs.omniroute.up) || (svcs.freellmapi && svcs.freellmapi.up));
     const orphanUp = Boolean(!isHub && (st.orphanServersUp || backendUp || (svcs.gateway && svcs.gateway.up && !st.runningAppRouted)));
-    const modeLabel = isHub ? "HUB ON" : "HUB OFF";
+    const modeLabel = isHub ? (st.runningAppRouted ? "LIVE · HUB ON" : "HUB ON · RESTART TO ATTACH") : "OFFLINE · HUB OFF";
 
     // Header badge + buttons + version
     const modePill = document.getElementById("header-mode");
-    modePill.className = `pill ${isHub ? "up" : "off"}`;
+    modePill.className = `pill ${isHub ? (st.runningAppRouted ? "up" : "warn") : "off"}`;
     modePill.innerHTML = `<span class="mode-dot ${isHub ? "" : "idle"}"></span>${esc(modeLabel)}`;
     document.getElementById("version-tag").textContent = "v" + (state.version || "1.0.3");
 
     const btnOn = document.getElementById("btn-on");
     const btnOff = document.getElementById("btn-off");
     const btnStop = document.getElementById("btn-stop");
-    btnOn.className = isHub ? "" : "primary";
-    btnOff.disabled = !isHub && !anyPortUp;
+    if (isHub) {
+      btnOn.className = "active-on";
+      btnOn.textContent = "● Hub Live";
+      btnOff.className = "turn-off-ready";
+      btnOff.textContent = "Turn Hub Off";
+      btnOff.disabled = false;
+    } else {
+      btnOn.className = "primary";
+      btnOn.textContent = "Turn Hub On";
+      btnOff.className = "active-off";
+      btnOff.textContent = "● Hub Off";
+      btnOff.disabled = !anyPortUp;
+    }
     btnStop.hidden = !orphanUp;
 
     // State banner
